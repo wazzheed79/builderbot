@@ -3,12 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Printer, Send, Trash2 } from "lucide-react";
+import { Check, Copy, Printer, RotateCcw, Send, Trash2 } from "lucide-react";
 import InvoiceDocument from "@/components/invoices/InvoiceDocument";
 import { useTodayIso } from "@/components/invoices/useTodayIso";
 import LineItemEditor from "@/components/quotes/LineItemEditor";
 import { callOutLine } from "@/lib/call-out.mjs";
-import { displayInvoiceStatus, invoiceTotals, paymentDetails } from "@/lib/invoice-rules.mjs";
+import { displayInvoiceStatus, invoiceTotals, markInvoiceUnpaid, paymentDetails } from "@/lib/invoice-rules.mjs";
 import { getWhatsAppInvoiceShareUrl } from "@/lib/share";
 import {
   deleteInvoice,
@@ -152,22 +152,23 @@ export default function InvoiceEditorClient({ invoiceId }: { invoiceId: string }
           >
             Save changes
           </button>
-          <button
-            type="button"
-            disabled={locked || draft.status === "Sent"}
-            onClick={() => persist({ ...draft, status: "Sent" }, "Invoice sent. You can share the link.")}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 font-bold text-white disabled:opacity-50"
-          >
-            <Send className="h-4 w-4" />
-            Send invoice
-          </button>
           <a
             href={shareUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-bold text-emerald-900"
+            onClick={() => {
+              // Opens WhatsApp with the invoice link. A draft is marked as sent at the same time.
+              if (draft.status === "Draft") {
+                persist({ ...draft, status: "Sent" }, "WhatsApp opened. The invoice is marked as sent.");
+              } else {
+                setNotice("WhatsApp opened with the invoice link.");
+              }
+              captureEvent("invoice_sent_whatsapp");
+            }}
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 font-bold text-white"
           >
-            Share on WhatsApp
+            <Send className="h-4 w-4" />
+            {draft.status === "Draft" ? "Send invoice on WhatsApp" : "Send again on WhatsApp"}
           </a>
           <button
             type="button"
@@ -188,20 +189,36 @@ export default function InvoiceEditorClient({ invoiceId }: { invoiceId: string }
             <Printer className="h-4 w-4" />
             Print or save PDF
           </button>
-          {draft.status !== "Paid" && (
+        </div>
+        <div className="border-t border-stone-200 pt-3">
+          {draft.status !== "Paid" ? (
             <button
               type="button"
               onClick={() => {
+                if (!window.confirm(`Has ${draft.clientName || "the customer"} paid this invoice in full?`)) return;
                 persist(
                   { ...draft, status: "Paid", depositPaid: draft.total, balanceDue: 0, paidAt: new Date().toISOString() },
                   "Marked as paid."
                 );
                 captureEvent("invoice_marked_paid");
               }}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 text-sm font-bold text-emerald-900"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 text-sm font-bold text-emerald-900"
             >
               <Check className="h-4 w-4" />
               Mark as paid
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (!window.confirm("Mark this invoice as not paid? The full amount will show as owed again.")) return;
+                persist(markInvoiceUnpaid(draft), "Marked as not paid. You can edit and send it again.");
+                captureEvent("invoice_marked_unpaid");
+              }}
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 text-sm font-bold text-ink"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Undo paid (mark as not paid)
             </button>
           )}
         </div>
