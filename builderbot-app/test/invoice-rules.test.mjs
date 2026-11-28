@@ -8,6 +8,7 @@ import {
   canCreateInvoiceFromQuote,
   displayInvoiceStatus,
   invoiceTotals,
+  markInvoiceUnpaid,
   nextInvoiceNumber,
   paymentDetails,
   todayIso,
@@ -176,4 +177,24 @@ test("a template keeps the name, lines, and notes", () => {
   assert.equal(saved.template.vatEnabled, false);
   assert.equal(templateFromQuote({ items: [] }, "Empty").ok, false);
   assert.equal(templateFromQuote({ items: [{ description: "Tap", quantity: 1, rate: 20 }] }, "  ").ok, false);
+});
+
+test("undoing Mark as paid puts the full amount back as owed", () => {
+  const paid = {
+    id: "inv_1",
+    status: "Paid",
+    items: [{ quantity: 2, rate: 100 }],
+    vatEnabled: true,
+    total: 240,
+    depositPaid: 240,
+    balanceDue: 0,
+    paidAt: "2026-11-28T19:00:00Z",
+  };
+  const undone = markInvoiceUnpaid(paid);
+  assert.equal(undone.status, "Sent");
+  assert.equal(undone.paidAt, undefined);
+  assert.equal(undone.total, 240);
+  assert.equal(undone.depositPaid, 0);
+  assert.equal(undone.balanceDue, 240);
+  assert.equal(undone.id, "inv_1");
 });

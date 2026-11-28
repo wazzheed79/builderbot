@@ -97,27 +97,27 @@ function JobProgress({
           { state: "done", label: "1. Prepared", detail: `By ${contractorName}` },
           { state: "done", label: "2. Viewed", detail: "Under review" },
           { state: "done", label: "3. Accepted", detail: "Typed acceptance" },
-          { state: "current", label: "4. Scheduled", detail: "Start date agreed" },
+          { state: "current", label: "4. Start date", detail: `${contractorName} will be in touch` },
         ]
       : status === "rejected"
         ? [
             { state: "done", label: "1. Prepared", detail: `By ${contractorName}` },
             { state: "done", label: "2. Viewed", detail: "Under review" },
             { state: "problem", label: "3. Declined", detail: "Not going ahead" },
-            { state: "future", label: "4. Scheduled", detail: "Start date agreed" },
+            { state: "future", label: "4. Start date", detail: "Agreed after you accept" },
           ]
         : status === "expired"
           ? [
               { state: "done", label: "1. Prepared", detail: `By ${contractorName}` },
               { state: "done", label: "2. Viewed", detail: "Under review" },
               { state: "problem", label: "3. Expired", detail: "Ask for a new price" },
-              { state: "future", label: "4. Scheduled", detail: "Start date agreed" },
+              { state: "future", label: "4. Start date", detail: "Agreed after you accept" },
             ]
           : [
               { state: "done", label: "1. Prepared", detail: `By ${contractorName}` },
               { state: "done", label: "2. Viewed", detail: "Under review" },
               { state: "current", label: "3. Accept", detail: "Your decision" },
-              { state: "future", label: "4. Scheduled", detail: "Start date agreed" },
+              { state: "future", label: "4. Start date", detail: "Agreed after you accept" },
             ];
   const heading =
     status === "accepted"

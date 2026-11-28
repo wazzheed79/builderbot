@@ -370,3 +370,19 @@ export function normalizeStoredInvoice(raw) {
     termsAndConditions: clean(source.termsAndConditions || source.terms_and_conditions),
   };
 }
+
+/**
+ * Undo a Mark as paid. The invoice goes back to Sent with the full amount owed.
+ * Mark as paid records the whole total as paid, so the earlier part payment is not known.
+ * @template {{ items?: unknown, vatEnabled?: boolean }} T
+ * @param {T} invoice
+ */
+export function markInvoiceUnpaid(invoice) {
+  const totals = invoiceTotals(invoice?.items, Boolean(invoice?.vatEnabled), 0);
+  return {
+    ...invoice,
+    ...totals,
+    status: /** @type {"Sent"} */ ("Sent"),
+    paidAt: undefined,
+  };
+}

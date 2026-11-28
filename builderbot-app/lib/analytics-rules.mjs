@@ -13,6 +13,8 @@ const EVENT_PROPERTIES = {
   quote_accepted: ["had_options"],
   invoice_created: [],
   invoice_marked_paid: [],
+  invoice_marked_unpaid: [],
+  invoice_sent_whatsapp: [],
   template_saved: [],
   demo_started: [],
   demo_build_clicked: ["used_example"],

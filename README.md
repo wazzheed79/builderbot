@@ -162,6 +162,12 @@ A longer click-by-click list for a first deploy is in [BETA_SETUP.md](BETA_SETUP
 
 Dates are the dates on the commits. The same history, in [Keep a Changelog](https://keepachangelog.com/) form, is in [CHANGELOG.md](CHANGELOG.md).
 
+### 28 November 2026
+
+- Send invoice on WhatsApp opens WhatsApp with the invoice link and marks it as sent. Before, Send invoice only changed the status and sent nothing.
+- Mark as paid asks first, and a paid invoice can be undone with Undo paid (mark as not paid).
+- An accepted quote's last step says the trade will be in touch about a start date, instead of saying a date was agreed.
+
 ### 27 November 2026
 
 - AI quotes are quicker. A one-price quote no longer asks for the Standard, Better, and Premium bullets, and the scope of works is kept to a few sentences. Gemini gets 55 seconds instead of 30 before the rough estimate is used.
