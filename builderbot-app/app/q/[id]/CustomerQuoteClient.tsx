@@ -72,6 +72,10 @@ function withChosenOption(quote: Quote, optionId?: string): Quote {
 
 const TERMS_ERROR = "Tick the box to agree to the terms.";
 
+/** Outline actions. Accept is the only filled green button on this page. */
+const secondaryActionClass =
+  "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-5 py-3.5 font-semibold text-stone-800 transition hover:bg-stone-50 active:scale-[0.98] sm:w-auto";
+
 function quoteMissingOnline(statusCode: number, message: string) {
   return (
     statusCode === 404 ||
@@ -83,9 +87,11 @@ function quoteMissingOnline(statusCode: number, message: string) {
 function JobProgress({
   status,
   contractorName,
+  compact = false,
 }: {
   status: "pending" | "accepted" | "rejected" | "expired";
   contractorName: string;
+  compact?: boolean;
 }) {
   const steps: Array<{
     state: "done" | "current" | "future" | "problem";
@@ -129,14 +135,24 @@ function JobProgress({
           : "Waiting for your review";
 
   return (
-    <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
-      <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-3 flex items-center justify-between">
-        <span>Job Progress Tracker</span>
-        <span className="font-semibold text-slate-500">{heading}</span>
-      </div>
-      <div className="grid grid-cols-4 gap-2 text-center">
+    <div className={`rounded-2xl border border-slate-200 bg-white shadow-sm ${compact ? "p-2.5" : "p-4 sm:p-5"}`}>
+      {compact ? (
+        <p className="mb-1.5 text-center text-[11px] font-semibold text-slate-600">{heading}</p>
+      ) : (
+        <div className="mb-3 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-slate-400">
+          <span>Job Progress Tracker</span>
+          <span className="font-semibold text-slate-500">{heading}</span>
+        </div>
+      )}
+      <div className="grid grid-cols-4 gap-1 text-center sm:gap-2">
         {steps.map((step) => (
-          <ProgressStep key={step.label} state={step.state} label={step.label} detail={step.detail} />
+          <ProgressStep
+            key={step.label}
+            state={step.state}
+            label={step.label}
+            detail={step.detail}
+            compact={compact}
+          />
         ))}
       </div>
     </div>
@@ -147,10 +163,12 @@ function ProgressStep({
   state,
   label,
   detail,
+  compact = false,
 }: {
   state: "done" | "current" | "future" | "problem";
   label: string;
   detail: string;
+  compact?: boolean;
 }) {
   const circle =
     state === "done"
@@ -164,7 +182,7 @@ function ProgressStep({
     state === "problem" ? "text-rose-800" : state === "future" ? "text-slate-400" : "text-slate-900";
   return (
     <div className="flex flex-col items-center">
-      <div className={`mb-1.5 flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold shadow-xs ${circle}`}>
+      <div className={`flex items-center justify-center rounded-full font-bold shadow-xs ${compact ? "mb-1 h-6 w-6 text-[10px]" : "mb-1.5 h-8 w-8 text-xs"} ${circle}`}>
         {state === "done" ? (
           <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
         ) : state === "problem" ? (
@@ -176,6 +194,42 @@ function ProgressStep({
       <span className={`text-[11px] font-bold leading-tight ${text}`}>{label}</span>
       <span className="hidden text-[10px] text-slate-400 sm:block">{detail}</span>
     </div>
+  );
+}
+
+function QuoteHero({
+  title,
+  totalLabel,
+  amount,
+  fromPrice,
+  optionLabel,
+  validityDays,
+}: {
+  title: string;
+  totalLabel: string;
+  amount: string;
+  fromPrice: string | null;
+  optionLabel: string | null;
+  validityDays: number;
+}) {
+  const days = validityDays === 1 ? "day" : "days";
+  return (
+    <section
+      data-quote-hero
+      className="quote-hero -mx-4 mt-3 border-y border-clay-200 bg-white px-4 py-3 sm:-mx-8 sm:mt-5 sm:px-8 sm:py-5"
+    >
+      <h2 className="text-base font-bold leading-snug text-ink sm:text-lg">{title || "Your quote"}</h2>
+      {optionLabel ? (
+        <p className="mt-1 text-xs font-bold uppercase tracking-wide text-stone-500">{optionLabel}</p>
+      ) : null}
+      <p className="mt-2 text-[11px] font-bold uppercase tracking-wider text-stone-500">{totalLabel}</p>
+      <p data-quote-hero-total className="text-3xl font-black tabular-nums tracking-tight text-ink sm:text-4xl">
+        {fromPrice ? `from ${fromPrice}` : amount}
+      </p>
+      <p className="mt-1 text-sm font-semibold text-stone-600">
+        Valid for {validityDays} {days}
+      </p>
+    </section>
   );
 }
 
@@ -368,6 +422,10 @@ export default function CustomerQuoteClient({
 
   // The quote's own validity. Older quotes without one use the business default.
   const validityDays = effectiveValidityDays(loadedQuote, activeProfile.quoteValidityDays);
+  const heroFromPrice =
+    offeringChoice && !chosenOption
+      ? formatGbp(Math.min(...choiceOptions.map((option) => Number(option.total) || 0)))
+      : null;
   const expiry = calculateQuoteExpiry(loadedQuote.createdAt, validityDays);
   const pricedOn = pricedOnLine(loadedQuote.createdAt, validityDays);
   const quoteLiveUrl = `${siteOrigin}/q/${loadedQuote.token || loadedQuote.id}`;
@@ -534,12 +592,14 @@ export default function CustomerQuoteClient({
   };
 
   return (
-    <div className={`min-h-screen bg-paper px-4 py-8 sm:px-6 lg:px-8 ${status === "pending" ? "pb-32 sm:pb-8" : ""}`}>
-      <div className="max-w-3xl mx-auto space-y-6">
+    <div className={`min-h-screen bg-paper px-4 py-4 sm:px-6 sm:py-8 lg:px-8 ${status === "pending" ? "pb-32 sm:pb-8" : ""}`}>
+      <div className="max-w-3xl mx-auto space-y-3 sm:space-y-6">
         {/* Banner / Notice for Customer */}
-        <div className="no-print space-y-4">
-        {/* Customer Job Progress Stepper */}
-        <JobProgress status={status} contractorName={contractorName} />
+        <div className="no-print space-y-3 sm:space-y-4">
+        {/* Customer Job Progress Stepper. On a phone it sits under the total. */}
+        <div className="hidden sm:block">
+          <JobProgress status={status} contractorName={contractorName} />
+        </div>
 
         {status === "accepted" ? (
           <div className="bg-emerald-600 text-white p-6 sm:p-7 rounded-2xl shadow-xl space-y-4 animate-in fade-in duration-300">
@@ -612,7 +672,7 @@ export default function CustomerQuoteClient({
             </div>
           </div>
         ) : (
-          <div className="bg-clay-700 text-white px-5 py-3 rounded-xl shadow-md flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold">
+          <div className="bg-clay-700 text-white px-4 py-2 rounded-xl shadow-md flex items-center justify-between gap-3 text-xs sm:px-5 sm:py-3 sm:text-sm font-semibold">
             <span className="flex min-w-0 items-center gap-2">
               <Sparkles className="w-4 h-4 shrink-0 text-clay-100" />
               <span>
@@ -629,11 +689,11 @@ export default function CustomerQuoteClient({
         {/* Main Document Card */}
         <div className="quote-document print-page overflow-hidden rounded-2xl border border-stone-200 border-t-8 border-t-clay-700 bg-[#fffdf8] shadow-xl print:overflow-visible">
           {/* Header & Contractor Details */}
-          <div className="quote-letterhead border-b border-stone-200 bg-[#fffdf8] p-6 text-ink sm:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 pb-6 border-b border-stone-200">
-              <div className="flex items-start gap-4">
+          <div className="quote-letterhead border-b border-stone-200 bg-[#fffdf8] p-4 text-ink sm:p-8">
+            <div className="flex flex-col justify-between gap-3 border-b border-stone-200 pb-3 sm:flex-row sm:items-start sm:gap-6 sm:pb-6">
+              <div className="flex items-start gap-3 sm:gap-4">
                 {printable.hasLogo && activeProfile.logoUrl && (
-                  <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-white p-1.5 shadow-sm">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-white p-1.5 shadow-sm sm:h-20 sm:w-20">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={activeProfile.logoUrl}
@@ -644,11 +704,11 @@ export default function CustomerQuoteClient({
                 )}
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-clay-800">Quotation</p>
-                  <div className="mb-2 mt-2 inline-flex items-center gap-2 rounded-full border border-clay-200 bg-clay-50 px-3 py-1 text-xs font-bold text-clay-800">
+                  <div className="mb-1 mt-1 inline-flex items-center gap-2 rounded-full border border-clay-200 bg-clay-50 px-3 py-1 text-xs font-bold text-clay-800 sm:mb-2 sm:mt-2">
                     <Wrench className="w-3.5 h-3.5" />
                     <span>{activeProfile.trade || "Trade quote"}</span>
                   </div>
-                  <h1 className="text-3xl font-black tracking-tight text-ink sm:text-4xl">
+                  <h1 className="text-xl font-black tracking-tight text-ink sm:text-4xl">
                     {contractorName}
                   </h1>
                 {activeProfile.tradingName && (
@@ -701,7 +761,7 @@ export default function CustomerQuoteClient({
             </div>
 
             {/* Contractor Contact */}
-              <div className="sm:text-right space-y-1">
+              <div className="space-y-1 sm:text-right">
                 <div className="flex flex-wrap items-center sm:justify-end gap-1.5 pb-1">
                   <span className="inline-block px-3 py-1 rounded-full text-xs font-mono font-bold bg-clay-50 text-clay-800 border border-clay-200">
                     {loadedQuote.id}
@@ -718,29 +778,40 @@ export default function CustomerQuoteClient({
                     </span>
                   )}
                 </div>
-                {contactPhone && (
-                  <p className="pt-2 flex items-center sm:justify-end gap-1.5 text-stone-700">
-                    <Phone className="w-3.5 h-3.5 text-clay-700" />
-                    <span>{contactPhone}</span>
-                  </p>
-                )}
-                {contactEmail && (
-                  <p className="flex items-center sm:justify-end gap-1.5 text-stone-700">
-                    <Mail className="w-3.5 h-3.5 text-clay-700" />
-                    <span>{contactEmail}</span>
-                  </p>
-                )}
-                {activeProfile.address && (
-                  <p className="flex items-center sm:justify-end gap-1.5 text-stone-500 text-[11px]">
-                    <MapPin className="w-3 h-3 text-stone-400" />
-                    <span>{activeProfile.address}</span>
-                  </p>
-                )}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-stone-700 sm:justify-end">
+                  {contactPhone && (
+                    <p className="flex items-center gap-1.5">
+                      <Phone className="h-3.5 w-3.5 text-clay-700" />
+                      <span>{contactPhone}</span>
+                    </p>
+                  )}
+                  {contactEmail && (
+                    <p className="flex items-center gap-1.5">
+                      <Mail className="h-3.5 w-3.5 text-clay-700" />
+                      <span>{contactEmail}</span>
+                    </p>
+                  )}
+                  {activeProfile.address && (
+                    <p className="flex items-center gap-1.5 text-[11px] text-stone-500">
+                      <MapPin className="h-3 w-3 text-stone-400" />
+                      <span>{activeProfile.address}</span>
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
 
+            <QuoteHero
+              title={loadedQuote.title}
+              totalLabel={vatView.totalLabel}
+              amount={printable.total}
+              fromPrice={heroFromPrice}
+              optionLabel={chosenOption?.label ?? null}
+              validityDays={validityDays}
+            />
+
             {/* Client Info Grid */}
-            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div className="mt-4 grid grid-cols-1 gap-4 text-xs sm:mt-6 sm:grid-cols-2">
               <div>
                 <span className="text-stone-500 uppercase font-bold tracking-wider">Prepared For</span>
                 <p className="text-sm font-bold text-ink mt-0.5">
@@ -774,8 +845,12 @@ export default function CustomerQuoteClient({
             </div>
           </div>
 
+          <div className="no-print px-4 pt-4 sm:hidden">
+            <JobProgress status={status} contractorName={contractorName} compact />
+          </div>
+
           {/* Scope of Work */}
-          <div className="p-6 sm:p-8 space-y-6">
+          <div className="space-y-6 p-4 sm:p-8">
             {loadedQuote.notes && (
               <div>
                 <h2 className="text-xs font-extrabold uppercase tracking-widest text-slate-400 mb-2">
@@ -956,10 +1031,10 @@ export default function CustomerQuoteClient({
                   <button
                     type="button"
                     onClick={handleRequestChanges}
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 bg-clay-50 hover:bg-clay-100 text-clay-800 font-bold py-3.5 px-5 rounded-xl border border-clay-200 transition active:scale-[0.98]"
+                    className={secondaryActionClass}
                     title="Send a quick WhatsApp or message to query or adjust scope"
                   >
-                    <MessageSquare className="w-4 h-4 text-clay-700" />
+                    <MessageSquare className="w-4 h-4 text-stone-500" />
                     <span>Ask Question / Request Changes</span>
                   </button>
                   )}
@@ -970,7 +1045,7 @@ export default function CustomerQuoteClient({
                       setDecisionError(null);
                       setShowDeclineModal(true);
                     }}
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-semibold py-3.5 px-5 rounded-xl border border-slate-300 transition"
+                    className={secondaryActionClass}
                   >
                     <XCircle className="w-4 h-4 text-slate-400" />
                     <span>Decline</span>
@@ -1018,7 +1093,7 @@ export default function CustomerQuoteClient({
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 px-4 rounded-xl text-xs transition shadow-sm"
+                className={secondaryActionClass}
               >
                 <Share2 className="w-4 h-4" />
                 <span>Share on WhatsApp</span>
@@ -1027,7 +1102,7 @@ export default function CustomerQuoteClient({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-3.5 px-4 rounded-xl text-xs transition"
+                className={secondaryActionClass}
               >
                 <Download className="w-4 h-4" />
                 <span>Print / Save PDF</span>
