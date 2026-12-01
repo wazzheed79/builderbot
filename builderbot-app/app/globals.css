@@ -210,7 +210,8 @@ select {
   }
 
   .quote-totals,
-  .quote-letterhead {
+  .quote-letterhead,
+  .quote-hero {
     break-inside: avoid;
     page-break-inside: avoid;
   }

@@ -21,6 +21,17 @@ test("progress steps use green for done, slate for the current step, and red onl
   assert.equal(page.includes("bg-clay-700 text-white ring-4 ring-clay-100"), false);
 });
 
+test("the hero total is in the document before the line items", () => {
+  const page = readFileSync(new URL("../app/q/[id]/CustomerQuoteClient.tsx", import.meta.url), "utf8");
+  const hero = page.indexOf("<QuoteHero");
+  const lines = page.indexOf("Itemised cost breakdown");
+  assert.ok(hero !== -1 && hero < lines);
+  const markup = page.slice(page.indexOf("function QuoteHero"), page.indexOf("function formatIssuedDate"));
+  assert.match(markup, /data-quote-hero-total/);
+  assert.match(markup, /text-3xl/);
+  assert.match(markup, /Valid for/);
+});
+
 test("the customer quote route shows a loading state instead of a blank page", () => {
   const loading = readFileSync(new URL("../app/q/[id]/loading.tsx", import.meta.url), "utf8");
   assert.match(loading, /Opening customer link/);

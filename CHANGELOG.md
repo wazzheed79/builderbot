@@ -26,6 +26,8 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ### Changed
 
+- On a phone, the customer quote shows the job and the total at the top of the paperwork, in large type, with how many days the price is valid. The lines stay underneath, and the total at the bottom of the quote is still there. When the quote offers Standard, Better, and Premium, that top price is the one already chosen, or “from” the lowest price until one is chosen. Accept stays the green button. Share on WhatsApp, Print / Save PDF, Ask Question / Request Changes, and Decline are outline buttons and still do the same thing. The typed-name acceptance box is unchanged. No database migration.
+
 - Send invoice now sends. On an invoice, Send invoice on WhatsApp opens WhatsApp with the invoice link and the amount owed, and marks a draft as sent. Before, Send invoice only changed the status on the phone and nothing reached the customer. The separate Share on WhatsApp button is gone. Once sent, the button says Send again on WhatsApp. PostHog counts `invoice_sent_whatsapp`, only after Accept.
 - Mark as paid asks "Has the customer paid this invoice in full?" first, and sits on its own below the send and share buttons, so it is harder to tap by mistake.
 - The customer quote's last progress step says "4. Start date". Once accepted, it says the trade will be in touch, instead of "Scheduled, start date agreed" when no date had been set.
