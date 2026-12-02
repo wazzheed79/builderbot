@@ -162,6 +162,10 @@ A longer click-by-click list for a first deploy is in [BETA_SETUP.md](BETA_SETUP
 
 Dates are the dates on the commits. The same history, in [Keep a Changelog](https://keepachangelog.com/) form, is in [CHANGELOG.md](CHANGELOG.md).
 
+### 2 December 2026
+
+- Opening your own customer link shows a preview. Only the customer can accept or decline, so a tap on Accept by the trade can no longer mark the quote won. The server refuses an accept or decline from the quote's signed-in owner too. No database migration.
+
 ### 1 December 2026
 
 - On a phone, a customer quote leads with the job and a large total, and how long the price is valid. The itemised lines and the total at the bottom stay. A choice of Standard, Better, and Premium shows the chosen price, or “from” the lowest until one is picked. Accept is the green button. WhatsApp, print, questions, and decline stay, as outline buttons. No database migration.

@@ -41,3 +41,17 @@ test("the customer quote route shows a loading state instead of a blank page", (
   assert.match(quotes, /getEmailShareUrl/);
   assert.match(quotes, /publishQuote\("Sent"\)/);
 });
+
+test("the trade opening their own customer link gets a preview and cannot accept or decline", () => {
+  const page = readFileSync(new URL("../app/q/[id]/CustomerQuoteClient.tsx", import.meta.url), "utf8");
+  assert.match(page, /const ownerPreview = Boolean\(storedQuote\) \|\| serverSaysOwner/);
+  assert.match(page, /const customerCanDecide = status === "pending" && !ownerPreview/);
+  assert.match(page, /\{customerCanDecide && \(\s*<div className="quote-sticky-accept/);
+  assert.match(page, /status === "pending" && ownerPreview \?[\s\S]*data-owner-preview/);
+  assert.equal(page.match(/if \(ownerPreview\) \{\s*setDecisionError\(OWNER_PREVIEW_MESSAGE\)/g)?.length, 2);
+  assert.equal(page.match(/headers: await getAuthHeaders\(\)/g)?.length, 2);
+
+  const route = readFileSync(new URL("../app/api/quote/[id]/route.ts", import.meta.url), "utf8");
+  assert.match(route, /isOwner,/);
+  assert.match(route, /if \(await isQuoteOwner\(request, id\)\) \{\s*return NextResponse\.json\(\{ error: OWN_QUOTE_DECISION_ERROR \}, \{ status: 403 \}\)/);
+});
