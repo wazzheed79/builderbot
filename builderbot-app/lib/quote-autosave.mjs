@@ -1,4 +1,5 @@
 import { clampValidityDays, generateToken, recalculateQuoteTotals } from "./quote-rules.mjs";
+import { paymentFieldsForSave } from "./payment-schedule.mjs";
 
 /** Separate from the saved-quote list, so a refresh cannot wipe a half-written quote. */
 export const WORKING_DRAFT_KEY = "chuffed_quote_working_draft_v1";
@@ -31,6 +32,7 @@ export function trimWorkingDraft(draft, nowIso) {
   const photos = rawPhotos
     .filter((photo) => typeof photo === "string" && photo.length > 0 && photo.length <= MAX_PHOTO_CHARS)
     .slice(0, MAX_PHOTOS);
+  const payment = paymentFieldsForSave(draft);
   const next = {
     savedAt: nowIso,
     clientName: String(draft.clientName || "").slice(0, 200),
@@ -47,6 +49,8 @@ export function trimWorkingDraft(draft, nowIso) {
     choiceIndex: Number(draft.choiceIndex) || 0,
     vatEnabled: Boolean(draft.vatEnabled),
     depositPercent: Number(draft.depositPercent) || 0,
+    depositCovers: payment.depositCovers || "",
+    stagePayments: payment.stagePayments,
     validityDays: clampValidityDays(draft.validityDays),
     selectedCustomerId: String(draft.selectedCustomerId || ""),
     activeQuoteId: draft.activeQuoteId ? String(draft.activeQuoteId) : null,
@@ -202,6 +206,7 @@ export function toCloudDraftQuote(snapshot, createdAt) {
   const vatEnabled = Boolean(snapshot.vatEnabled);
   const depositPercent = Number(snapshot.depositPercent) || 0;
   const totals = recalculateQuoteTotals(items, vatEnabled, depositPercent);
+  const payment = paymentFieldsForSave(snapshot);
   const choices = Array.isArray(snapshot.choiceOptions) ? snapshot.choiceOptions : [];
   return {
     id: String(snapshot.cloudDraftId || ""),
@@ -222,6 +227,8 @@ export function toCloudDraftQuote(snapshot, createdAt) {
     total: totals.total,
     depositPercent,
     deposit: totals.deposit,
+    depositCovers: payment.depositCovers,
+    stagePayments: payment.stagePayments,
     validityDays: clampValidityDays(snapshot.validityDays) ?? undefined,
     status: "Draft",
     createdAt,

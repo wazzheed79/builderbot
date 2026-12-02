@@ -15,6 +15,7 @@ import { profileUpsertOptions } from "./profile-sync.mjs";
 import { chargesVat } from "./vat.mjs";
 import { londonDateOf, todayInLondon } from "./london-date.mjs";
 import { cleanRebookDate, cleanRebookMonths } from "./rebook-rules.mjs";
+import { cleanDepositCovers, cleanStagePayments, paymentFieldsFromStored } from "./payment-schedule.mjs";
 
 export { roundMoney, recalculateQuoteTotals, validateStatusTransition };
 
@@ -93,6 +94,7 @@ export function mapRowToQuote(row: Record<string, unknown>): Quote {
     total: Number(row.total ?? 0),
     depositPercent: Number(row.deposit_percent ?? 20),
     deposit: Number(row.deposit ?? 0),
+    ...paymentFieldsFromStored(row),
     status: (row.status as Quote["status"]) || "Draft",
     viewedAt: row.viewed_at ? String(row.viewed_at) : undefined,
     viewCount: Number(row.view_count) || 0,
@@ -144,6 +146,7 @@ export function mapRowToProfile(row: Record<string, unknown>): BusinessProfile {
     bankAccountNumber: row.bank_account_number ? String(row.bank_account_number) : "",
     accreditations: Array.isArray(row.accreditations) ? (row.accreditations as string[]) : [],
     defaultDepositPercent: Number(row.default_deposit_percent ?? 20),
+    defaultDepositCovers: cleanDepositCovers(row.default_deposit_covers),
     paymentTermsDays: Number(row.payment_terms_days ?? 7),
     quoteValidityDays: Number(row.quote_validity_days ?? 30),
     termsAndConditions: row.terms_and_conditions ? String(row.terms_and_conditions) : undefined,
@@ -205,22 +208,37 @@ const OPTIONAL_QUOTE_COLUMNS = [
   "reminder_after_days",
   // Added by 20261120120000_quote_validity_days.sql. Until that runs, quotes save without it.
   "validity_days",
+  // Added by 20261202120000_quote_payment_schedule.sql. Until that runs, quotes save without them.
+  "deposit_covers",
+  "stage_payments",
 ];
+
+/** Column names named in a database error, so a missing new column does not drop the older ones. */
+export function optionalQuoteColumnsInError(message: string): string[] {
+  const text = String(message || "").toLowerCase();
+  return OPTIONAL_QUOTE_COLUMNS.filter((column) => text.includes(column));
+}
 
 async function writeQuoteRow(sb: SupabaseClient, row: Record<string, unknown>) {
   const first = await sb.from("quotes").upsert(row);
-  if (first.error && isMissingOptionalQuoteColumn(first.error.message || "")) {
-    const withoutExtras = Object.fromEntries(
-      Object.entries(row).filter(([key]) => !OPTIONAL_QUOTE_COLUMNS.includes(key))
-    );
-    return sb.from("quotes").upsert(withoutExtras);
+  if (!first.error || !isMissingOptionalQuoteColumn(first.error.message || "")) return first;
+  const named = optionalQuoteColumnsInError(first.error.message || "");
+  const removed = new Set(named.length > 0 ? named : OPTIONAL_QUOTE_COLUMNS);
+  let payload = Object.fromEntries(Object.entries(row).filter(([key]) => !removed.has(key)));
+  let result = await sb.from("quotes").upsert(payload);
+  while (result.error && removed.size < OPTIONAL_QUOTE_COLUMNS.length) {
+    const more = optionalQuoteColumnsInError(result.error.message || "").filter((column) => !removed.has(column));
+    if (more.length === 0) break;
+    for (const column of more) removed.add(column);
+    payload = Object.fromEntries(Object.entries(row).filter(([key]) => !removed.has(key)));
+    result = await sb.from("quotes").upsert(payload);
   }
-  return first;
+  return result;
 }
 
 /** True when the save failed only because an optional column is not in the database yet. */
 export function isMissingOptionalQuoteColumn(message: string): boolean {
-  return /photo|option|sent_at|reminder|validity_days/i.test(message);
+  return /photo|option|sent_at|reminder|deposit_covers|stage_payments|validity_days/i.test(message);
 }
 
 // Background sync helpers (authenticated)
@@ -306,6 +324,8 @@ export async function syncQuoteToCloud(quote: Quote): Promise<CloudSaveResult> {
       total: recalculated.total,
       deposit_percent: quote.depositPercent,
       deposit: recalculated.deposit,
+      deposit_covers: cleanDepositCovers(quote.depositCovers) || null,
+      stage_payments: cleanStagePayments(quote.stagePayments),
       status: quote.status,
       accepted_signature_name: quote.acceptedSignatureName || null,
       accepted_at: quote.acceptedAt || null,
@@ -372,32 +392,38 @@ export async function syncProfileToCloud(profile: BusinessProfile): Promise<Prof
     const ownerId = userData.session?.user?.id;
     if (!ownerId) return { ok: true, cloud: false };
 
-    const { error } = await sb.from("profiles").upsert(
-      {
-        owner_id: ownerId,
-        company_name: profile.companyName,
-        trading_name: profile.tradingName || null,
-        owner_name: profile.ownerName,
-        phone: profile.phone,
-        email: profile.email,
-        website: profile.website || null,
-        address: profile.address,
-        trade: profile.trade,
-        vat_registered: profile.vatRegistered,
-        vat_number: profile.vatNumber || null,
-        bank_name: profile.bankName || null,
-        bank_sort_code: profile.bankSortCode || null,
-        bank_account_number: profile.bankAccountNumber || null,
-        accreditations: profile.accreditations,
-        default_deposit_percent: profile.defaultDepositPercent,
-        payment_terms_days: profile.paymentTermsDays,
-        quote_validity_days: profile.quoteValidityDays,
-        terms_and_conditions: profile.termsAndConditions || null,
-        logo_url: profile.logoUrl || null,
-        updated_at: new Date().toISOString(),
-      },
-      profileUpsertOptions()
-    );
+    const profileRow = {
+      owner_id: ownerId,
+      company_name: profile.companyName,
+      trading_name: profile.tradingName || null,
+      owner_name: profile.ownerName,
+      phone: profile.phone,
+      email: profile.email,
+      website: profile.website || null,
+      address: profile.address,
+      trade: profile.trade,
+      vat_registered: profile.vatRegistered,
+      vat_number: profile.vatNumber || null,
+      bank_name: profile.bankName || null,
+      bank_sort_code: profile.bankSortCode || null,
+      bank_account_number: profile.bankAccountNumber || null,
+      accreditations: profile.accreditations,
+      default_deposit_percent: profile.defaultDepositPercent,
+      default_deposit_covers: cleanDepositCovers(profile.defaultDepositCovers) || null,
+      payment_terms_days: profile.paymentTermsDays,
+      quote_validity_days: profile.quoteValidityDays,
+      terms_and_conditions: profile.termsAndConditions || null,
+      logo_url: profile.logoUrl || null,
+      updated_at: new Date().toISOString(),
+    };
+    let { error } = await sb.from("profiles").upsert(profileRow, profileUpsertOptions());
+    // Until 20261202120000_quote_payment_schedule.sql runs, the wording stays on this phone.
+    if (error && /default_deposit_covers/i.test(error.message || "")) {
+      const withoutCovers = Object.fromEntries(
+        Object.entries(profileRow).filter(([key]) => key !== "default_deposit_covers")
+      );
+      ({ error } = await sb.from("profiles").upsert(withoutCovers, profileUpsertOptions()));
+    }
     if (error) {
       console.warn("Profile save failed:", error.code || "", error.message || "");
       return { ok: false, error: PROFILE_SAVE_ERROR };

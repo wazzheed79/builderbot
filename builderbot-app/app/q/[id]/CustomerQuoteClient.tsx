@@ -39,6 +39,7 @@ import { bankInstruction, formatGbp, preparePrintableQuote } from "@/lib/quote-p
 import { choiceHelp } from "@/lib/tier-differences.mjs";
 import TierChangeList from "@/components/quotes/TierChangeList";
 import VatTotals from "@/components/VatTotals";
+import PaymentSchedule from "@/components/quotes/PaymentSchedule";
 import { tierPriceCaption, vatPresentation } from "@/lib/vat.mjs";
 import {
   useBusinessProfile,
@@ -636,6 +637,15 @@ export default function CustomerQuoteClient({
                     Deposit Due: {formatGbp(loadedQuote.deposit)}
                   </span>
                 </div>
+                <div className="mt-3">
+                  <PaymentSchedule
+                    variant="banner"
+                    total={shownTotal}
+                    depositPercent={loadedQuote.depositPercent ?? 20}
+                    depositCovers={loadedQuote.depositCovers}
+                    stagePayments={loadedQuote.stagePayments}
+                  />
+                </div>
               </div>
             </div>
 
@@ -946,9 +956,12 @@ export default function CustomerQuoteClient({
             {/* Totals & Deposit */}
             <div className="quote-totals flex flex-col items-start justify-between gap-6 border-t border-slate-200 pt-4 sm:flex-row sm:items-center">
               <div className="text-xs text-slate-500 space-y-1">
-                <p className="font-semibold text-slate-700">Payment & Deposit Terms:</p>
-                <p>• {loadedQuote.depositPercent ?? 20}% deposit ({printable.deposit}) required upon quote acceptance.</p>
-                <p>• Remaining balance due upon completion of works.</p>
+                <PaymentSchedule
+                  total={shownTotal}
+                  depositPercent={loadedQuote.depositPercent ?? 20}
+                  depositCovers={loadedQuote.depositCovers}
+                  stagePayments={loadedQuote.stagePayments}
+                />
                 {pricedOn && <p>• {pricedOn}</p>}
               </div>
 
@@ -1209,6 +1222,13 @@ export default function CustomerQuoteClient({
             <p className="text-xs text-slate-600 leading-relaxed">
               By typing your name below, you accept quotation <strong>{loadedQuote.id}</strong> ({printable.total}) and the deposit of <strong>{printable.deposit}</strong>. This is a typed acceptance.
             </p>
+            <PaymentSchedule
+              variant="modal"
+              total={shownTotal}
+              depositPercent={loadedQuote.depositPercent ?? 20}
+              depositCovers={loadedQuote.depositCovers}
+              stagePayments={loadedQuote.stagePayments}
+            />
 
             {offeringChoice && (
               <div>

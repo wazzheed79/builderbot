@@ -135,7 +135,12 @@ export async function POST(
       );
     }
 
-    return NextResponse.json({ success: true, status });
+    return NextResponse.json({
+      success: true,
+      status,
+      depositCovers: decisionResult.depositCovers ?? null,
+      stagePayments: decisionResult.stagePayments ?? [],
+    });
   } catch (error) {
     console.error("API error in POST /api/quote/[token]:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

@@ -81,6 +81,8 @@ function quoteFromPublicPayload(payload: PublicPayload): {
     total: raw.total,
     deposit_percent: raw.depositPercent,
     deposit: raw.deposit,
+    deposit_covers: raw.depositCovers,
+    stage_payments: raw.stagePayments,
     status: raw.status,
     viewed_at: raw.viewedAt,
     view_count: raw.viewCount,
@@ -343,7 +345,7 @@ export async function submitPublicDecision(
   token: string,
   decision: "Accepted" | "Rejected",
   metadata: { signatureName?: string; reason?: string; clientIp?: string; selectedOptionId?: string }
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; depositCovers?: string; stagePayments?: unknown[] }> {
   // The SQL function is service-role only, so this never uses the anon client.
   const sb = getServiceRoleSupabase();
   if (!sb) {
@@ -365,11 +367,20 @@ export async function submitPublicDecision(
     if (error) {
       return { success: false, error: "Quote not found." };
     }
-    const row = (data || {}) as { success?: boolean; error?: string };
+    const row = (data || {}) as {
+      success?: boolean;
+      error?: string;
+      depositCovers?: string | null;
+      stagePayments?: unknown;
+    };
     if (!row.success) {
       return { success: false, error: row.error || "Quotation cannot be modified." };
     }
-    return { success: true };
+    return {
+      success: true,
+      depositCovers: row.depositCovers ? String(row.depositCovers) : undefined,
+      stagePayments: Array.isArray(row.stagePayments) ? row.stagePayments : [],
+    };
   } catch (err) {
     console.error("Error in submitPublicDecision:", err);
     return { success: false, error: "Failed to record decision." };

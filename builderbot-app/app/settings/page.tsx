@@ -625,6 +625,23 @@ export default function SettingsPage() {
               </div>
             </div>
 
+            <div className="sm:col-span-2">
+              <label htmlFor="default-deposit-covers" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                Deposit covers
+              </label>
+              <input
+                id="default-deposit-covers"
+                value={profile.defaultDepositCovers || ""}
+                maxLength={160}
+                onChange={(event) => handleChange("defaultDepositCovers", event.target.value.slice(0, 160))}
+                placeholder="Materials and first-week labour"
+                className="min-h-12 w-full rounded-xl border border-slate-300 px-3.5 text-base font-medium focus:outline-none focus:ring-2 focus:ring-clay-600"
+              />
+              <p className="mt-1.5 text-xs text-slate-500">
+                Optional. New quotes start with this. Leave it blank if you do not want it on the quote.
+              </p>
+            </div>
+
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                 Payment Terms (Days)
