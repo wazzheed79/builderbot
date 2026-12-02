@@ -72,6 +72,9 @@ function withChosenOption(quote: Quote, optionId?: string): Quote {
 
 const TERMS_ERROR = "Tick the box to agree to the terms.";
 
+const OWNER_PREVIEW_MESSAGE =
+  "Only your customer can accept or decline it, from the link you send them.";
+
 /** Outline actions. Accept is the only filled green button on this page. */
 const secondaryActionClass =
   "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-5 py-3.5 font-semibold text-stone-800 transition hover:bg-stone-50 active:scale-[0.98] sm:w-auto";
@@ -275,6 +278,7 @@ export default function CustomerQuoteClient({
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const [decisionPending, setDecisionPending] = useState(false);
   const [pickedOptionId, setPickedOptionId] = useState<string | null>(null);
+  const [serverSaysOwner, setServerSaysOwner] = useState(false);
 
   const loadedQuote = quoteOverride ?? cloudQuote ?? storedQuote;
   const choiceOptions = (loadedQuote?.options || []).slice(0, 3);
@@ -288,18 +292,24 @@ export default function CustomerQuoteClient({
   const shownTotal = chosenOption?.total ?? loadedQuote?.total ?? 0;
   const shownDeposit = chosenOption?.deposit ?? loadedQuote?.deposit ?? 0;
   const status = viewStatus(loadedQuote, remoteExpired);
+  // The trade opening their own link sees a preview. Only the customer can accept or decline.
+  // A quote kept in this browser's list belongs to whoever uses this browser.
+  const ownerPreview = Boolean(storedQuote) || serverSaysOwner;
+  const customerCanDecide = status === "pending" && !ownerPreview;
 
   // Fetch from server / Supabase for external client devices
   useEffect(() => {
     if (!ready || storedQuote || quoteOverride) return;
     let isMounted = true;
-    fetch(`/api/quote/${quoteId}`)
+    getAuthHeaders()
+      .then((headers) => fetch(`/api/quote/${quoteId}`, { headers, credentials: "same-origin" }))
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!isMounted) return;
         if (data?.quote) {
           setCloudQuote(data.quote);
           if (data.isExpired) setRemoteExpired(true);
+          if (data.isOwner) setServerSaysOwner(true);
           if (data.quote.acceptedSignatureName) {
             setSignatureName(data.quote.acceptedSignatureName);
           }
@@ -454,6 +464,10 @@ export default function CustomerQuoteClient({
 
   const handleConfirmAccept = async () => {
     if (!loadedQuote || decisionPending) return;
+    if (ownerPreview) {
+      setDecisionError(OWNER_PREVIEW_MESSAGE);
+      return;
+    }
     if (!signatureName.trim()) {
       setDecisionError("Type your name to accept.");
       return;
@@ -474,7 +488,7 @@ export default function CustomerQuoteClient({
     try {
       const res = await fetch(`/api/quote/${quoteId}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await getAuthHeaders(),
         body: JSON.stringify({
           status: "Accepted",
           signatureName: trimmedName,
@@ -531,6 +545,10 @@ export default function CustomerQuoteClient({
 
   const handleConfirmDecline = async () => {
     if (!loadedQuote || decisionPending) return;
+    if (ownerPreview) {
+      setDecisionError(OWNER_PREVIEW_MESSAGE);
+      return;
+    }
     const trimmedReason = declineReason.trim();
     setDecisionError(null);
     setDecisionPending(true);
@@ -538,7 +556,7 @@ export default function CustomerQuoteClient({
     try {
       const res = await fetch(`/api/quote/${quoteId}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await getAuthHeaders(),
         body: JSON.stringify({ status: "Rejected", reason: trimmedReason }),
       });
       const data = await res.json().catch(() => ({}));
@@ -592,7 +610,7 @@ export default function CustomerQuoteClient({
   };
 
   return (
-    <div className={`min-h-screen bg-paper px-4 py-4 sm:px-6 sm:py-8 lg:px-8 ${status === "pending" ? "pb-32 sm:pb-8" : ""}`}>
+    <div className={`min-h-screen bg-paper px-4 py-4 sm:px-6 sm:py-8 lg:px-8 ${customerCanDecide ? "pb-32 sm:pb-8" : ""}`}>
       <div className="max-w-3xl mx-auto space-y-3 sm:space-y-6">
         {/* Banner / Notice for Customer */}
         <div className="no-print space-y-3 sm:space-y-4">
@@ -1013,7 +1031,21 @@ export default function CustomerQuoteClient({
 
             {/* Action Bar for Customer */}
             <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center gap-3 no-print">
-              {status === "pending" ? (
+              {status === "pending" && ownerPreview ? (
+                <div
+                  data-owner-preview
+                  className="w-full rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+                >
+                  <p className="font-bold">This is your preview of the customer link.</p>
+                  <p className="mt-1">{OWNER_PREVIEW_MESSAGE}</p>
+                  <Link
+                    href="/quotes"
+                    className="mt-3 inline-flex min-h-11 items-center font-semibold text-clay-700 hover:underline"
+                  >
+                    Back to my quotes
+                  </Link>
+                </div>
+              ) : status === "pending" ? (
                 <>
                   <button
                     type="button"
@@ -1131,7 +1163,7 @@ export default function CustomerQuoteClient({
         </div>
       </div>
 
-      {status === "pending" && (
+      {customerCanDecide && (
         <div className="quote-sticky-accept no-print fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white px-3 py-3 shadow-[0_-8px_24px_rgba(44,36,22,0.12)] sm:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto flex max-w-3xl items-center gap-3">
             <div className="min-w-0">

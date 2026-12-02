@@ -1,11 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { fetchPublicQuoteByToken, submitPublicDecision } from "@/lib/supabase-server";
+import { fetchPublicQuoteByToken, quoteOwnerId, submitPublicDecision } from "@/lib/supabase-server";
+import { getSignedInUserId } from "@/lib/ai-access";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   TYPED_ACCEPTANCE_REQUIRED,
   TYPED_ACCEPTANCE_TOO_LONG,
 } from "@/lib/acceptance-record.mjs";
+
+const OWN_QUOTE_DECISION_ERROR =
+  "This is your own quote. Only your customer can accept or decline it, from the link you send them.";
+
+/** True when the signed-in tradesperson who owns this quote is the one asking. */
+async function isQuoteOwner(request: NextRequest, token: string): Promise<boolean> {
+  const [ownerId, userId] = await Promise.all([quoteOwnerId(token), getSignedInUserId(request)]);
+  return Boolean(ownerId && userId && ownerId === userId);
+}
 
 // Validation schema for digital acceptance/decline
 const DecisionPayloadSchema = z.object({
@@ -41,7 +51,10 @@ export async function GET(
       );
     }
 
-    const result = await fetchPublicQuoteByToken(id);
+    const [result, isOwner] = await Promise.all([
+      fetchPublicQuoteByToken(id),
+      isQuoteOwner(request, id),
+    ]);
     if (!result) {
       return NextResponse.json({ error: "Quotation not found or expired." }, { status: 404 });
     }
@@ -50,6 +63,7 @@ export async function GET(
       quote: result.quote,
       contractor: result.contractor,
       isExpired: result.isExpired,
+      isOwner,
     });
   } catch (error) {
     console.error("API error in GET /api/quote/[token]:", error);
@@ -96,6 +110,11 @@ export async function POST(
     }
 
     const { status, signatureName, reason, selectedOptionId } = parseResult.data;
+
+    // The trade opening their own customer link must not accept or decline it by mistake.
+    if (await isQuoteOwner(request, id)) {
+      return NextResponse.json({ error: OWN_QUOTE_DECISION_ERROR }, { status: 403 });
+    }
 
     // A typed name is required. The acceptance row itself is written in the database.
     if (status === "Accepted" && (!signatureName || signatureName.length === 0)) {
