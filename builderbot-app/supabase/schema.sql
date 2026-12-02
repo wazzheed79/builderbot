@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   bank_account_number TEXT,
   accreditations JSONB DEFAULT '[]'::jsonb,
   default_deposit_percent NUMERIC DEFAULT 20 CHECK (default_deposit_percent >= 0 AND default_deposit_percent <= 100),
+  -- Optional wording copied onto a new quote. Null until set in Settings.
+  default_deposit_covers TEXT,
   payment_terms_days INT DEFAULT 7 CHECK (payment_terms_days >= 0),
   quote_validity_days INT DEFAULT 30 CHECK (quote_validity_days >= 1),
   terms_and_conditions TEXT,
@@ -64,6 +66,10 @@ CREATE TABLE IF NOT EXISTS public.quotes (
   total NUMERIC NOT NULL CHECK (total >= 0),
   deposit_percent NUMERIC DEFAULT 20 CHECK (deposit_percent >= 0 AND deposit_percent <= 100),
   deposit NUMERIC NOT NULL CHECK (deposit >= 0),
+  -- What the deposit pays for. Null until the trade sets it.
+  deposit_covers TEXT,
+  -- Stage payments: JSON list of {label, percent, due}. Empty until one is added.
+  stage_payments JSONB NOT NULL DEFAULT '[]'::jsonb,
   status TEXT NOT NULL DEFAULT 'Draft' CHECK (status IN ('Draft', 'Sent', 'Viewed', 'Accepted', 'Rejected', 'Expired')),
   viewed_at TIMESTAMP WITH TIME ZONE,
   view_count INTEGER NOT NULL DEFAULT 0,
@@ -300,6 +306,8 @@ BEGIN
       'total', v_quote.total,
       'depositPercent', v_quote.deposit_percent,
       'deposit', v_quote.deposit,
+      'depositCovers', NULLIF(btrim(COALESCE(v_quote.deposit_covers, '')), ''),
+      'stagePayments', COALESCE(v_quote.stage_payments, '[]'::jsonb),
       'status', v_quote.status,
       'viewedAt', v_quote.viewed_at,
       'viewCount', COALESCE(v_quote.view_count, 0),
@@ -515,13 +523,67 @@ BEGIN
     WHERE token = lookup_token;
   END IF;
 
-  RETURN jsonb_build_object('success', true, 'status', new_decision);
+  RETURN jsonb_build_object(
+    'success', true,
+    'status', new_decision,
+    'depositCovers', NULLIF(btrim(COALESCE(v_quote.deposit_covers, '')), ''),
+    'stagePayments', COALESCE(v_quote.stage_payments, '[]'::jsonb)
+  );
 END;
 $$;
 
 -- Photos on quotes. Safe to run again on a database that already exists.
 ALTER TABLE public.quotes ADD COLUMN IF NOT EXISTS photos JSONB DEFAULT '[]'::jsonb;
 ALTER TABLE public.quotes ADD COLUMN IF NOT EXISTS validity_days INT;
+ALTER TABLE public.quotes ADD COLUMN IF NOT EXISTS deposit_covers TEXT;
+ALTER TABLE public.quotes ADD COLUMN IF NOT EXISTS stage_payments JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS default_deposit_covers TEXT;
+
+-- Deposit wording and stage payments. Safe to run again. See 20261202120000_quote_payment_schedule.sql.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'quotes_deposit_covers_len'
+      AND conrelid = 'public.quotes'::regclass
+  ) THEN
+    ALTER TABLE public.quotes
+      ADD CONSTRAINT quotes_deposit_covers_len
+      CHECK (deposit_covers IS NULL OR char_length(deposit_covers) <= 200);
+  END IF;
+END;
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'quotes_stage_payments_array'
+      AND conrelid = 'public.quotes'::regclass
+  ) THEN
+    ALTER TABLE public.quotes
+      ADD CONSTRAINT quotes_stage_payments_array
+      CHECK (
+        jsonb_typeof(stage_payments) = 'array'
+        AND octet_length(stage_payments::text) <= 4000
+      );
+  END IF;
+END;
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'profiles_default_deposit_covers_len'
+      AND conrelid = 'public.profiles'::regclass
+  ) THEN
+    ALTER TABLE public.profiles
+      ADD CONSTRAINT profiles_default_deposit_covers_len
+      CHECK (default_deposit_covers IS NULL OR char_length(default_deposit_covers) <= 200);
+  END IF;
+END;
+$$;
 
 -- Feedback from the free beta. No public policies: only the server service role can write.
 CREATE TABLE IF NOT EXISTS public.feedback (

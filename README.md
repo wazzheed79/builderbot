@@ -164,6 +164,7 @@ Dates are the dates on the commits. The same history, in [Keep a Changelog](http
 
 ### 2 December 2026
 
+- A quote can say what the deposit pays for, and list stage payments (a name, a percentage, and when it is due). The customer sees the deposit, what it covers, each stage in pounds, and the balance due on completion. With no stages, the old deposit wording stays. Apply `builderbot-app/supabase/migrations/20261202120000_quote_payment_schedule.sql` in the Supabase SQL editor only after you have said yes. Until then, the wording stays on this phone.
 - Opening your own customer link shows a preview. Only the customer can accept or decline, so a tap on Accept by the trade can no longer mark the quote won. The server refuses an accept or decline from the quote's signed-in owner too. No database migration.
 
 ### 1 December 2026

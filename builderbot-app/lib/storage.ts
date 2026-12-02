@@ -19,6 +19,7 @@ import { todayInLondon } from "./london-date.mjs";
 import { cloudListsToStore } from "./cloud-hydrate.mjs";
 import { clearWorkingDraft } from "./quote-autosave.mjs";
 import { GUEST_DEMO_STORAGE_KEY } from "./guest-demo.mjs";
+import { paymentFieldsForSave } from "./payment-schedule.mjs";
 
 export interface Customer {
   id: string;
@@ -41,6 +42,13 @@ export interface LineItem {
   usualPrice?: boolean;
   /** list: a saved price. settings: the day rate or hourly rate from Settings. */
   rateSource?: "list" | "settings";
+}
+
+/** One stage payment: a share of the quote total, and when it is due. */
+export interface StagePayment {
+  label: string;
+  percent: number;
+  due: string;
 }
 
 export interface QuoteOption {
@@ -74,6 +82,10 @@ export interface Quote {
   total: number;
   depositPercent: number;
   deposit: number;
+  /** What the deposit pays for. Absent until the trade writes it. */
+  depositCovers?: string;
+  /** Stage payments. Absent, or empty, means the balance is due on completion. */
+  stagePayments?: StagePayment[];
   status: "Draft" | "Sent" | "Viewed" | "Accepted" | "Rejected" | "Expired";
   viewedAt?: string;
   viewCount?: number;
@@ -178,6 +190,8 @@ export interface BusinessProfile {
   bankAccountNumber?: string;
   accreditations: string[];
   defaultDepositPercent: number;
+  /** Optional wording copied onto a new quote. Blank until set in Settings. */
+  defaultDepositCovers?: string;
   paymentTermsDays: number;
   quoteValidityDays: number;
   termsAndConditions?: string;
@@ -201,6 +215,7 @@ export const SAMPLE_BUSINESS_PROFILE: BusinessProfile = {
   bankAccountNumber: "",
   accreditations: [],
   defaultDepositPercent: 20,
+  defaultDepositCovers: "",
   paymentTermsDays: 7,
   quoteValidityDays: 30,
   termsAndConditions:
@@ -786,6 +801,7 @@ export function saveQuote(
   const vat = roundMoney(quote.vat);
   const total = roundMoney(quote.total);
   const deposit = roundMoney(quote.deposit);
+  const payment = paymentFieldsForSave(quote);
   // Each quote keeps its own validity, so changing Settings later does not move old quotes.
   const validityDays =
     clampValidityDays(quote.validityDays) ?? effectiveValidityDays(null, getBusinessProfile().quoteValidityDays);
@@ -800,6 +816,8 @@ export function saveQuote(
       vat,
       total,
       deposit,
+      depositCovers: payment.depositCovers,
+      stagePayments: payment.stagePayments.length ? payment.stagePayments : undefined,
       validityDays,
       createdAt: quote.createdAt || todayInLondon(),
     };
@@ -824,6 +842,8 @@ export function saveQuote(
       vat,
       total,
       deposit,
+      depositCovers: payment.depositCovers,
+      stagePayments: payment.stagePayments.length ? payment.stagePayments : undefined,
       validityDays,
       createdAt: todayInLondon(),
     };

@@ -106,6 +106,10 @@ import {
 } from "@/lib/quote-rules.mjs";
 import { useTodayIso } from "@/components/invoices/useTodayIso";
 import { tierPriceCaption, vatPresentation } from "@/lib/vat.mjs";
+import { buildPaymentSchedule, DEPOSIT_COVERS_MAX, MAX_STAGE_PAYMENTS } from "@/lib/payment-schedule.mjs";
+import type { StagePayment } from "@/lib/storage";
+
+type StageRow = StagePayment & { key: string };
 
 function money(amount: number) {
   return amount.toLocaleString("en-GB", {
@@ -157,6 +161,8 @@ function draftFingerprint(snapshot: Record<string, unknown>) {
     choiceIndex: snapshot.choiceIndex,
     vatEnabled: snapshot.vatEnabled,
     depositPercent: snapshot.depositPercent,
+    depositCovers: snapshot.depositCovers,
+    stagePayments: snapshot.stagePayments,
     validityDays: snapshot.validityDays,
     selectedCustomerId: snapshot.selectedCustomerId,
     activeQuoteId: snapshot.activeQuoteId,
@@ -213,6 +219,8 @@ export default function QuotesClient() {
   const [isExpanding, setIsExpanding] = useState(false);
   const [vatEnabled, setVatEnabled] = useState(DEFAULT_BUSINESS_PROFILE.vatRegistered === true);
   const [depositPercent, setDepositPercent] = useState(DEFAULT_BUSINESS_PROFILE.defaultDepositPercent ?? 20);
+  const [depositCovers, setDepositCovers] = useState(DEFAULT_BUSINESS_PROFILE.defaultDepositCovers || "");
+  const [stagePayments, setStagePayments] = useState<StageRow[]>([]);
   const [validityDays, setValidityDays] = useState(
     effectiveValidityDays(null, DEFAULT_BUSINESS_PROFILE.quoteValidityDays)
   );
@@ -240,6 +248,10 @@ export default function QuotesClient() {
   const requestSerial = useRef(0);
   const tierChangesRef = useRef<{ standard: string[]; better: string[]; premium: string[] } | null>(null);
   const lineSerial = useRef(0);
+  const stageSerial = useRef(0);
+  const nextStageKey = () => `stage-${++stageSerial.current}`;
+  const asStageRows = (rows: StagePayment[] | undefined): StageRow[] =>
+    (rows || []).map((stage) => ({ ...stage, key: nextStageKey() }));
   const ignoreAutosave = useRef(false);
   const baselineRef = useRef("");
   const cloudIdentity = useRef({ id: "", token: "" });
@@ -252,6 +264,8 @@ export default function QuotesClient() {
     choiceIndex,
     vatEnabled,
     depositPercent,
+    depositCovers,
+    stagePayments,
     validityDays,
     clientName,
     clientCompany,
@@ -328,6 +342,8 @@ export default function QuotesClient() {
       choiceIndex,
       vatEnabled,
       depositPercent,
+      depositCovers,
+      stagePayments,
       validityDays,
       clientName,
       clientCompany,
@@ -406,6 +422,8 @@ export default function QuotesClient() {
     choiceIndex,
     vatEnabled,
     depositPercent,
+    depositCovers,
+    stagePayments,
     validityDays,
     clientName,
     clientCompany,
@@ -511,6 +529,13 @@ export default function QuotesClient() {
       setNotesInput(quote.notes || "");
       setVatEnabled(quote.vatEnabled);
       setDepositPercent(quote.depositPercent);
+      setDepositCovers(quote.depositCovers || "");
+      setStagePayments(
+        (quote.stagePayments || []).map((stage, index) => ({
+          ...stage,
+          key: `${quote.id}-stage-${index}`,
+        }))
+      );
       setValidityDays(effectiveValidityDays(quote, profile.quoteValidityDays));
       setPhotos(quote.photos || []);
       if (quote.options && quote.options.length > 1) {
@@ -524,13 +549,14 @@ export default function QuotesClient() {
     }
   }
 
-  const rateStamp = `${profile.vatRegistered}:${profile.defaultDepositPercent}:${profile.quoteValidityDays}`;
+  const rateStamp = `${profile.vatRegistered}:${profile.defaultDepositPercent}:${profile.quoteValidityDays}:${profile.defaultDepositCovers || ""}`;
   if (ratesReadyFor !== rateStamp) {
     setRatesReadyFor(rateStamp);
     const editingSaved = Boolean(quoteParam || activeQuoteId);
     if (!editingSaved) {
       setVatEnabled(profile.vatRegistered === true);
       setDepositPercent(profile.defaultDepositPercent ?? 20);
+      setDepositCovers(profile.defaultDepositCovers || "");
       setValidityDays(effectiveValidityDays(null, profile.quoteValidityDays));
     }
   }
@@ -953,6 +979,12 @@ export default function QuotesClient() {
   const vat = roundMoney(vatEnabled ? subtotal * 0.2 : 0);
   const total = roundMoney(subtotal + vat);
   const deposit = roundMoney((total * depositPercent) / 100);
+  const paymentCheck = buildPaymentSchedule({
+    total,
+    depositPercent,
+    depositCovers,
+    stagePayments,
+  });
 
   const publishQuote = async (status: "Draft" | "Sent" = "Sent"): Promise<Quote | null> => {
     if (!hasBusinessName(profile.companyName)) {
@@ -962,6 +994,18 @@ export default function QuotesClient() {
 
     const draft = draftRef.current;
     const priced = quoteDraftForSave(draft);
+    const paymentPreview = buildPaymentSchedule({
+      total: priced.total,
+      depositPercent: draft.depositPercent,
+      depositCovers: draft.depositCovers,
+      stagePayments: draft.stagePayments,
+    });
+    if (paymentPreview.overLimit) {
+      setShareNotice(
+        `Deposit and stage payments add up to ${paymentPreview.percentUsed}%. That is over 100%. Lower one of them. Whatever is left is the balance due on completion.`
+      );
+      return null;
+    }
     if (!draft.clientName.trim() && priced.items.length === 0) {
       setShareNotice("Add a customer name or some prices before you save.");
       return null;
@@ -996,6 +1040,8 @@ export default function QuotesClient() {
       total: priced.total,
       depositPercent: draft.depositPercent,
       deposit: priced.deposit,
+      depositCovers: draft.depositCovers,
+      stagePayments: draft.stagePayments,
       validityDays: clampValidityDays(draft.validityDays) ?? undefined,
       status,
     });
@@ -1178,6 +1224,8 @@ export default function QuotesClient() {
     setChoiceIndex(Number(draft.choiceIndex) || 0);
     setVatEnabled(Boolean(draft.vatEnabled));
     setDepositPercent(Number(draft.depositPercent) || 0);
+    setDepositCovers(String(draft.depositCovers || ""));
+    setStagePayments(asStageRows(Array.isArray(draft.stagePayments) ? (draft.stagePayments as StagePayment[]) : []));
     setValidityDays(effectiveValidityDays(draft, profile.quoteValidityDays));
     if (draft.activeQuoteId) {
       setActiveQuoteId(String(draft.activeQuoteId));
@@ -1224,6 +1272,8 @@ export default function QuotesClient() {
       choiceIndex: 0,
       vatEnabled,
       depositPercent,
+      depositCovers: profile.defaultDepositCovers || "",
+      stagePayments: [] as StageRow[],
       validityDays,
       clientName: "",
       clientCompany: "",
@@ -1256,6 +1306,8 @@ export default function QuotesClient() {
     setPhotos([]);
     setChoiceOptions(null);
     setChoiceIndex(0);
+    setDepositCovers(profile.defaultDepositCovers || "");
+    setStagePayments([]);
     tierChangesRef.current = null;
     setActiveQuoteId(null);
     setActiveToken(null);
@@ -1842,6 +1894,104 @@ export default function QuotesClient() {
                     </select>
                   </div>
                   <span className="font-semibold tabular-nums text-emerald-800">£{money(deposit)}</span>
+                </div>
+
+                <div className="space-y-1.5 pt-1">
+                  <label htmlFor="deposit-covers" className="text-xs">
+                    Deposit covers
+                  </label>
+                  <input
+                    id="deposit-covers"
+                    value={depositCovers}
+                    maxLength={DEPOSIT_COVERS_MAX}
+                    onChange={(event) => setDepositCovers(event.target.value.slice(0, DEPOSIT_COVERS_MAX))}
+                    placeholder="Materials and first-week labour"
+                    className="min-h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-base"
+                  />
+                  <p className="text-[11px] leading-snug text-slate-500">
+                    Optional. New quotes start with the wording from Settings.
+                  </p>
+                </div>
+
+                <div className="space-y-2 pt-1">
+                  <p className="text-xs font-semibold text-slate-700">Stage payments</p>
+                  <p className="text-[11px] leading-snug text-slate-500">
+                    Optional. Each one is a share of this quote. The same percentages are used for Standard, Better, and Premium.
+                  </p>
+                  {stagePayments.map((stage, index) => {
+                    const rowAmount = buildPaymentSchedule({
+                      total,
+                      depositPercent,
+                      stagePayments: [stage],
+                    }).stages[0]?.amount ?? 0;
+                    return (
+                      <div key={stage.key} className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-2">
+                        <input
+                          aria-label={`Stage ${index + 1} name`}
+                          value={stage.label}
+                          onChange={(event) => {
+                            const label = event.target.value.slice(0, 80);
+                            setStagePayments((rows) => rows.map((row, rowIndex) => (rowIndex === index ? { ...row, label } : row)));
+                          }}
+                          placeholder="First fix"
+                          className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-base"
+                        />
+                        <div className="flex items-center gap-2">
+                          <NumberField
+                            aria-label={`Stage ${index + 1} percent of the total`}
+                            decimal
+                            min={0}
+                            max={100}
+                            value={stage.percent}
+                            onValue={(next) => {
+                              setStagePayments((rows) =>
+                                rows.map((row, rowIndex) => (rowIndex === index ? { ...row, percent: next ?? 0 } : row))
+                              );
+                            }}
+                            className="min-h-11 w-20 rounded-lg border border-slate-200 bg-white px-2 text-center text-base font-semibold tabular-nums"
+                          />
+                          <span className="text-xs font-semibold text-slate-600">%</span>
+                          <span className="ml-auto text-sm font-semibold tabular-nums text-ink">£{money(rowAmount)}</span>
+                          <button
+                            type="button"
+                            aria-label={`Remove stage ${index + 1}`}
+                            onClick={() => setStagePayments((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <input
+                          aria-label={`Stage ${index + 1} when it is due`}
+                          value={stage.due}
+                          onChange={(event) => {
+                            const due = event.target.value.slice(0, 120);
+                            setStagePayments((rows) => rows.map((row, rowIndex) => (rowIndex === index ? { ...row, due } : row)));
+                          }}
+                          placeholder="When first fix is complete"
+                          className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-base"
+                        />
+                      </div>
+                    );
+                  })}
+                  {stagePayments.length < MAX_STAGE_PAYMENTS ? (
+                    <button
+                      type="button"
+                      onClick={() => setStagePayments((rows) => [...rows, { key: nextStageKey(), label: "", percent: 0, due: "" }])}
+                      className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold text-slate-800"
+                    >
+                      Add a stage payment
+                    </button>
+                  ) : null}
+                  {paymentCheck.overLimit ? (
+                    <p role="alert" className="text-sm font-semibold text-rose-800">
+                      Deposit and stage payments add up to {paymentCheck.percentUsed}%. That is over 100%. Lower one of them. Whatever is left is the balance due on completion.
+                    </p>
+                  ) : (
+                    <p className="text-xs font-semibold text-slate-700">
+                      Balance due on completion: £{money(paymentCheck.balanceAmount)} ({paymentCheck.balancePercent}%)
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between gap-3 pt-1">
