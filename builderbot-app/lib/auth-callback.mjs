@@ -161,3 +161,16 @@ export function authCallbackTarget(pathname, search = "", hash = "") {
   }
   return `/auth/callback${search || ""}${hash || ""}`;
 }
+
+/**
+ * True when an email link is a password reset, so the person is sent to
+ * choose a new password instead of the dashboard.
+ * @param {string} [search]
+ * @param {string} [hash]
+ */
+export function isRecoveryLink(search = "", hash = "") {
+  const query = readParams(search);
+  const fragment = readParams(hash);
+  const type = (query.get("type") || fragment.get("type") || "").trim().toLowerCase();
+  return type === "recovery";
+}
