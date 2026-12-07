@@ -21,6 +21,8 @@ interface AuthContextType {
   verifyEmailCode: (email: string, code: string) => Promise<{ error: string | null }>;
   signInWithPassword: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string) => Promise<{ error: string | null }>;
+  sendPasswordReset: (email: string) => Promise<{ error: string | null }>;
+  updatePassword: (password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshCloudData: () => Promise<void>;
 }
@@ -35,6 +37,8 @@ const AuthContext = createContext<AuthContextType>({
   verifyEmailCode: async () => ({ error: "Not initialized" }),
   signInWithPassword: async () => ({ error: "Not initialized" }),
   signUp: async () => ({ error: "Not initialized" }),
+  sendPasswordReset: async () => ({ error: "Not initialized" }),
+  updatePassword: async () => ({ error: "Not initialized" }),
   signOut: async () => {},
   refreshCloudData: async () => {},
 });
@@ -187,6 +191,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: null };
   };
 
+  const sendPasswordReset = async (email: string): Promise<{ error: string | null }> => {
+    const sb = getSupabase();
+    if (!sb) return { error: "Supabase authentication is not configured in this environment." };
+
+    const { error } = await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: emailRedirectTo(),
+    });
+
+    if (error) return { error: error.message };
+    return { error: null };
+  };
+
+  const updatePassword = async (password: string): Promise<{ error: string | null }> => {
+    const sb = getSupabase();
+    if (!sb) return { error: "Supabase authentication is not configured in this environment." };
+
+    const { error } = await sb.auth.updateUser({ password });
+
+    if (error) return { error: error.message };
+    return { error: null };
+  };
+
   const signOut = async (): Promise<void> => {
     const sb = getSupabase();
     if (sb) {
@@ -211,6 +237,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         verifyEmailCode,
         signInWithPassword,
         signUp,
+        sendPasswordReset,
+        updatePassword,
         signOut,
         refreshCloudData: syncFromCloud,
       }}

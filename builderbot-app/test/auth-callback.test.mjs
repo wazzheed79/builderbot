@@ -5,6 +5,7 @@ import {
   OTP_LINK_TYPES,
   authCallbackTarget,
   friendlyLinkError,
+  isRecoveryLink,
   plainAuthError,
   readAuthCallback,
   readConfirmRequest,
@@ -91,4 +92,12 @@ test("Auth callback: home and other pages forward the link, the callback page do
     authCallbackTarget("/", "?error_code=otp_expired&error_description=expired", ""),
     "/auth/callback?error_code=otp_expired&error_description=expired"
   );
+});
+
+test("Auth callback: password reset links are recognised", () => {
+  assert.equal(isRecoveryLink("", "#access_token=a&refresh_token=b&type=recovery"), true);
+  assert.equal(isRecoveryLink("?token_hash=h&type=recovery", ""), true);
+  assert.equal(isRecoveryLink("", "#access_token=a&refresh_token=b&type=magiclink"), false);
+  assert.equal(isRecoveryLink("?code=abc", ""), false);
+  assert.equal(isRecoveryLink("", ""), false);
 });

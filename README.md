@@ -27,7 +27,7 @@ The app is in a free public beta for UK trades. Card payments are switched off. 
 - A materials and labour margin calculator.
 - Drafts are kept in the browser and offered back after a refresh. Signed-in drafts also upload when the connection returns. Discard quote, or Delete on a draft in the list, throws that quote away so it is not offered back.
 - Quotes are not sent until a real business name is saved. Accepted quotes show bank details only when the tradesperson has saved them.
-- Sign-in by email link (opened on `/auth/confirm` when the person taps) or by email and password. The email also has a code of 6 to 10 digits, which can be typed on the sign-in page.
+- Sign-in by email link (opened on `/auth/confirm` when the person taps) or by email and password, with a Forgot password? link that opens `/reset-password`. The email also has a code of 6 to 10 digits, which can be typed on the sign-in page.
 
 ## How it works
 
@@ -161,6 +161,10 @@ A longer click-by-click list for a first deploy is in [BETA_SETUP.md](BETA_SETUP
 ## Progress / Changelog
 
 Dates are the dates on the commits. The same history, in [Keep a Changelog](https://keepachangelog.com/) form, is in [CHANGELOG.md](CHANGELOG.md).
+
+### 7 December 2026
+
+- Forgot password. The Password tab on the sign-in page has a Forgot password? link. It emails a link that opens `/reset-password`, where the person types a new password twice. A signed-out visit to that page offers a new email. No database migration. In Supabase, Authentication → Emails → Reset Password, point the button at `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password` so the link is used only when the person taps it. The default template also works, through `/auth/callback`.
 
 ### 2 December 2026
 

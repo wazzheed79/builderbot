@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase";
-import { readAuthCallback } from "@/lib/auth-callback";
+import { isRecoveryLink, readAuthCallback } from "@/lib/auth-callback";
 import { pathAfterAuth } from "@/lib/guest-demo.mjs";
 import { AlertCircle } from "lucide-react";
 
@@ -67,7 +67,12 @@ export default function AuthCallbackPage() {
     void finishSignIn(search, hash).then((result) => {
       if (cancelled) return;
       if (result.ok) {
-        router.replace(pathAfterAuth("/dashboard", window.localStorage));
+        // A password reset email lands here too. Send it to the new-password page.
+        router.replace(
+          isRecoveryLink(search, hash)
+            ? "/reset-password"
+            : pathAfterAuth("/dashboard", window.localStorage)
+        );
         return;
       }
       setMessage(result.message);

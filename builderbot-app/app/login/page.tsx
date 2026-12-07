@@ -19,7 +19,7 @@ import {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, signInWithOtp, verifyEmailCode, signInWithPassword, signUp, isConfigured } = useAuth();
+  const { user, signInWithOtp, verifyEmailCode, signInWithPassword, signUp, sendPasswordReset, isConfigured } = useAuth();
 
   const [mode, setMode] = useState<"code" | "password">("code");
   const [passwordMode, setPasswordMode] = useState<"signin" | "signup">("signin");
@@ -31,6 +31,7 @@ export default function LoginPage() {
   const [codeSent, setCodeSent] = useState(false);
   const [showCode, setShowCode] = useState(false);
   const [accountNote, setAccountNote] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const guestWaiting =
     useSyncExternalStore(
       () => () => {},
@@ -144,6 +145,23 @@ export default function LoginPage() {
     }
   };
 
+  const handleForgotPassword = async () => {
+    setErrorMsg(null);
+    if (!email || !email.includes("@")) {
+      setErrorMsg("Type your email above first, then tap Forgot password.");
+      return;
+    }
+
+    setLoading(true);
+    const { error } = await sendPasswordReset(email);
+    setLoading(false);
+    if (error) {
+      setErrorMsg(error);
+    } else {
+      setResetSent(true);
+    }
+  };
+
   return (
     <div className="min-h-[85vh] flex flex-col justify-center py-12 sm:px-6 lg:px-8 bg-slate-50">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
@@ -195,6 +213,7 @@ export default function LoginPage() {
                 setCodeSent(false);
                 setShowCode(false);
                 setAccountNote(false);
+                setResetSent(false);
               }}
               className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition flex items-center justify-center gap-1.5 ${
                 mode === "code"
@@ -213,6 +232,7 @@ export default function LoginPage() {
                 setCodeSent(false);
                 setShowCode(false);
                 setAccountNote(false);
+                setResetSent(false);
               }}
               className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition flex items-center justify-center gap-1.5 ${
                 mode === "password"
@@ -233,7 +253,25 @@ export default function LoginPage() {
             </div>
           )}
 
-          {accountNote ? (
+          {resetSent ? (
+            <div className="text-center py-4">
+              <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900 mb-1">Check your inbox</h3>
+              <p className="text-sm text-slate-600 mb-4 leading-relaxed">
+                If <strong className="text-slate-900">{email}</strong> has an account, we sent it a link
+                to choose a new password. Open it on this phone.
+              </p>
+              <button
+                type="button"
+                onClick={() => setResetSent(false)}
+                className="min-h-11 text-sm font-semibold text-clay-700 hover:text-clay-800 underline"
+              >
+                Back
+              </button>
+            </div>
+          ) : accountNote ? (
             <div className="text-center py-4">
               <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3">
                 <CheckCircle2 className="w-6 h-6" />
@@ -396,6 +434,18 @@ export default function LoginPage() {
                     className="block w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition"
                   />
                 </div>
+                {passwordMode === "signin" && (
+                  <div className="text-right">
+                    <button
+                      type="button"
+                      onClick={() => void handleForgotPassword()}
+                      disabled={loading}
+                      className="min-h-11 px-1 text-sm font-semibold text-clay-700 hover:text-clay-800 underline disabled:opacity-50"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-between pt-1">

@@ -26,3 +26,5 @@ export type ConfirmRequest =
   | { ok: false; next: string; message: string };
 
 export function readConfirmRequest(search?: string): ConfirmRequest;
+
+export function isRecoveryLink(search?: string, hash?: string): boolean;
