@@ -162,6 +162,10 @@ A longer click-by-click list for a first deploy is in [BETA_SETUP.md](BETA_SETUP
 
 Dates are the dates on the commits. The same history, in [Keep a Changelog](https://keepachangelog.com/) form, is in [CHANGELOG.md](CHANGELOG.md).
 
+### 8 December 2026
+
+- Send by text. A quote can go out as a text message as well as WhatsApp, and on a phone the Send button at the bottom of the screen offers both before the first save. No database migration.
+
 ### 7 December 2026
 
 - Forgot password. The Password tab on the sign-in page has a Forgot password? link. It emails a link that opens `/reset-password`, where the person types a new password twice. A signed-out visit to that page offers a new email. No database migration. In Supabase, Authentication → Emails → Reset Password, point the button at `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password` so the link is used only when the person taps it. The default template also works, through `/auth/callback`.

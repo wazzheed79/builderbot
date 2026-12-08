@@ -219,3 +219,26 @@ test("Share messages never use a made-up company name", () => {
   assert.match(generic, /Your tradesperson/);
 });
 
+
+test("Text message link: opens SMS to the customer with the quote link", async () => {
+  const { getSmsShareUrl } = await import("../lib/share-rules.mjs");
+  const params = {
+    quoteId: "BB-1",
+    token: "tok123",
+    clientName: "Jane Smith",
+    clientPhone: "07911 123456",
+    quoteTitle: "New boiler fit",
+    companyName: "Acme Plumbing",
+    total: 1000,
+    deposit: 200,
+    depositPercent: 20,
+  };
+  const url = getSmsShareUrl(params, "https://www.chuffedquotes.co.uk");
+  assert.ok(url.startsWith("sms:+447911123456?&body="));
+  const body = decodeURIComponent(url.split("body=")[1]);
+  assert.match(body, /^Hi Jane, here's your quote from Acme Plumbing for New boiler fit/);
+  assert.ok(body.includes("https://www.chuffedquotes.co.uk/q/tok123"));
+
+  const noPhone = getSmsShareUrl({ ...params, clientPhone: "" }, "https://x.test");
+  assert.ok(noPhone.startsWith("sms:?&body="));
+});

@@ -51,6 +51,17 @@ export function getWhatsAppShareUrl(params, siteOrigin) {
 }
 
 /**
+ * Builds an sms: link that opens the phone's text messages with the quote link.
+ * Uses "?&body=" so both iPhone and Android fill in the message.
+ */
+export function getSmsShareUrl(params, siteOrigin) {
+  const message = formatWhatsAppQuoteMessage(params, siteOrigin);
+  const cleanPhone = normalizePhoneNumber(params.clientPhone || "");
+  const to = cleanPhone ? `+${cleanPhone}` : "";
+  return `sms:${to}?&body=${encodeURIComponent(message)}`;
+}
+
+/**
  * Formats a clear, professional WhatsApp invoice / payment request.
  */
 export function formatWhatsAppInvoiceMessage(params) {
