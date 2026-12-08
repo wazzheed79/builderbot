@@ -23,6 +23,7 @@ import {
   Receipt,
   ListPlus,
   Trash2,
+  MessageSquare,
 } from "lucide-react";
 import {
   LineItem,
@@ -64,6 +65,7 @@ import DeleteDraftQuote from "@/components/quotes/DeleteDraftQuote";
 import SitePhotosUploader from "@/components/quotes/SitePhotosUploader";
 import {
   getWhatsAppShareUrl,
+  getSmsShareUrl,
   formatWhatsAppQuoteMessage,
   getWhatsAppFollowUpUrl,
   formatWhatsAppFollowUpMessage,
@@ -193,6 +195,7 @@ export default function QuotesClient() {
   const [activeToken, setActiveToken] = useState<string | null>(null);
   const [shareNotice, setShareNotice] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [sendMenuOpen, setSendMenuOpen] = useState(false);
   const [shareKind, setShareKind] = useState<"link" | "email" | null>(null);
   const [templateName, setTemplateName] = useState("");
 
@@ -1086,25 +1089,45 @@ export default function QuotesClient() {
     return saved;
   };
 
+  const shareParamsFor = (saved: NonNullable<Awaited<ReturnType<typeof publishQuote>>>) => ({
+    quoteId: saved.id,
+    token: saved.token,
+    clientName: saved.clientName || "there",
+    clientPhone: saved.clientPhone,
+    quoteTitle: saved.title,
+    companyName: profile.companyName,
+    contractorName: profile.ownerName,
+    total: saved.total,
+    deposit: saved.deposit,
+    depositPercent: saved.depositPercent,
+  });
+
+  const shareByText = async () => {
+    if (sharing) return;
+    setSendMenuOpen(false);
+    setSharing(true);
+    try {
+      const saved = await publishQuote("Sent");
+      if (!saved) return;
+      const params = shareParamsFor(saved);
+      const siteOrigin = window.location.origin;
+      navigator.clipboard.writeText(formatWhatsAppQuoteMessage(params, siteOrigin)).catch(() => {});
+      window.location.href = getSmsShareUrl(params, siteOrigin);
+      triggerToast("Text message is opening. The customer link is saved online.");
+    } finally {
+      setSharing(false);
+    }
+  };
+
   const shareOnWhatsApp = async () => {
     if (sharing) return;
+    setSendMenuOpen(false);
     setSharing(true);
     try {
       const saved = await publishQuote("Sent");
       if (!saved) return;
       const siteOrigin = window.location.origin;
-      const params = {
-        quoteId: saved.id,
-        token: saved.token,
-        clientName: saved.clientName || "there",
-        clientPhone: saved.clientPhone,
-        quoteTitle: saved.title,
-        companyName: profile.companyName,
-        contractorName: profile.ownerName,
-        total: saved.total,
-        deposit: saved.deposit,
-        depositPercent: saved.depositPercent,
-      };
+      const params = shareParamsFor(saved);
       const waUrl = getWhatsAppShareUrl(params, siteOrigin);
       const shareText = formatWhatsAppQuoteMessage(params, siteOrigin);
       navigator.clipboard.writeText(shareText).catch(() => {});
@@ -2053,6 +2076,16 @@ export default function QuotesClient() {
 
                 <button
                   type="button"
+                  onClick={shareByText}
+                  disabled={sharing}
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-3 py-3 text-sm font-extrabold text-ink hover:bg-stone-50 disabled:opacity-60"
+                >
+                  <MessageSquare className="h-4 w-4" />
+                  <span>Send by text</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={sendByEmail}
                   disabled={sharing}
                   className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-3 py-3 text-sm font-extrabold text-ink hover:bg-stone-50 disabled:opacity-60"
@@ -2181,6 +2214,40 @@ export default function QuotesClient() {
         </div>
       )}
 
+      {hasWorkInProgress && sendMenuOpen && (
+        <div
+          id="quick-send-menu"
+          className="fixed inset-x-3 bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] z-50 space-y-2 rounded-2xl border border-slate-700 bg-slate-900 p-3 shadow-2xl lg:hidden"
+        >
+          <p className="px-1 text-xs font-bold text-slate-300">Saves the quote and sends the customer link</p>
+          <button
+            type="button"
+            onClick={shareOnWhatsApp}
+            disabled={sharing}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-base font-extrabold text-white active:scale-[0.98] disabled:opacity-60"
+          >
+            <Share2 className="h-5 w-5" />
+            <span>WhatsApp</span>
+          </button>
+          <button
+            type="button"
+            onClick={shareByText}
+            disabled={sharing}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-base font-extrabold text-slate-900 active:scale-[0.98] disabled:opacity-60"
+          >
+            <MessageSquare className="h-5 w-5" />
+            <span>Text message</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSendMenuOpen(false)}
+            className="flex min-h-11 w-full items-center justify-center rounded-xl text-sm font-bold text-slate-300"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+
       {/* Mobile Sticky Summary & Fast Action Bar (lg:hidden) */}
       {hasWorkInProgress && (
         <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))] z-40 flex w-full max-w-[100vw] items-center justify-between gap-1 overflow-hidden border-t-2 border-slate-800 bg-slate-950/95 px-2.5 py-2 text-white shadow-[0_-8px_24px_rgba(0,0,0,0.35)] backdrop-blur-md sm:gap-2 sm:px-3 sm:py-2.5 lg:hidden">
@@ -2204,17 +2271,17 @@ export default function QuotesClient() {
               <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span>Save</span>
             </button>
-            {(activeQuoteId || activeToken) && (
-              <button
-                type="button"
-                onClick={shareOnWhatsApp}
-                disabled={sharing}
-                className="inline-flex h-10 items-center gap-1 rounded-xl bg-emerald-600 px-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95 disabled:opacity-60 sm:h-11 sm:gap-1.5 sm:px-3 sm:text-sm"
-              >
-                <Share2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                <span>Send</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setSendMenuOpen((open) => !open)}
+              disabled={sharing}
+              aria-expanded={sendMenuOpen}
+              aria-controls="quick-send-menu"
+              className="inline-flex h-10 items-center gap-1 rounded-xl bg-emerald-600 px-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95 disabled:opacity-60 sm:h-11 sm:gap-1.5 sm:px-3 sm:text-sm"
+            >
+              <Share2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span>Send</span>
+            </button>
 
             <button
               type="button"

@@ -7,6 +7,7 @@ import {
   normalizePhoneNumber as rawNormalizePhoneNumber,
   formatWhatsAppQuoteMessage as rawFormatWhatsAppQuoteMessage,
   getWhatsAppShareUrl as rawGetWhatsAppShareUrl,
+  getSmsShareUrl as rawGetSmsShareUrl,
   formatWhatsAppInvoiceMessage as rawFormatWhatsAppInvoiceMessage,
   getWhatsAppInvoiceShareUrl as rawGetWhatsAppInvoiceShareUrl,
   getEmailShareUrl as rawGetEmailShareUrl,
@@ -53,6 +54,11 @@ export const formatWhatsAppQuoteMessage = rawFormatWhatsAppQuoteMessage as (
 ) => string;
 
 export const getWhatsAppShareUrl = rawGetWhatsAppShareUrl as (
+  params: ShareQuoteParams,
+  siteOrigin: string
+) => string;
+
+export const getSmsShareUrl = rawGetSmsShareUrl as (
   params: ShareQuoteParams,
   siteOrigin: string
 ) => string;
