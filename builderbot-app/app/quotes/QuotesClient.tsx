@@ -28,6 +28,7 @@ import {
 import {
   LineItem,
   saveQuote,
+  saveCustomer,
   roundMoney,
   getPricingMemory,
   getQuoteById,
@@ -95,6 +96,7 @@ import {
 import { discardQuotePlan } from "@/lib/quote-discard.mjs";
 import { BUSINESS_NAME_PROMPT, hasBusinessName } from "@/lib/business-name.mjs";
 import { captureEvent } from "@/lib/analytics";
+import { customerForQuote } from "@/lib/quote-customer-rules.mjs";
 import { QuoteFollowUp } from "@/components/quotes/QuoteFollowUp";
 import { BusinessNamePrompt } from "@/components/BusinessNamePrompt";
 import VatTotals from "@/components/VatTotals";
@@ -1014,6 +1016,26 @@ export default function QuotesClient() {
       return null;
     }
 
+    // Typing a name, mobile, or email on the quote keeps the Customers page up to date.
+    let customerId = draft.selectedCustomerId || undefined;
+    const customerPlan = customerForQuote({
+      customers,
+      selectedCustomerId: draft.selectedCustomerId,
+      name: draft.clientName,
+      company: draft.clientCompany,
+      phone: draft.clientPhone,
+      email: draft.clientEmail,
+      address: draft.clientAddress,
+    });
+    if (customerPlan.action === "link") {
+      customerId = customerPlan.customerId;
+    } else if (customerPlan.action === "update" || customerPlan.action === "create") {
+      const savedCustomer = saveCustomer(customerPlan.customer as Parameters<typeof saveCustomer>[0]);
+      customerId = savedCustomer.id;
+      if (customerPlan.action === "create") captureEvent("customer_created_from_quote");
+    }
+    if (customerId && customerId !== draft.selectedCustomerId) setSelectedCustomerId(customerId);
+
     const existing = draft.activeQuoteId ? getQuoteById(draft.activeQuoteId) : undefined;
     const created = !existing;
     const firstSend = status === "Sent" && existing?.status !== "Sent";
@@ -1027,7 +1049,7 @@ export default function QuotesClient() {
       reminderAfterDays: existing?.reminderAfterDays ?? 3,
       options: priced.options,
       selectedOptionId: existing?.selectedOptionId,
-      customerId: draft.selectedCustomerId || undefined,
+      customerId,
       clientName: draft.clientName.trim() || "Private Client",
       clientCompany: draft.clientCompany.trim() || undefined,
       clientAddress: draft.clientAddress.trim() || "Address to be confirmed",
@@ -1763,6 +1785,37 @@ export default function QuotesClient() {
                       onChange={(e) => setClientName(e.target.value)}
                       className="min-h-12 w-full rounded-lg border border-slate-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-clay-700"
                     />
+                  </div>
+                  <div>
+                    <label htmlFor="client-phone" className="mb-1 block text-xs font-semibold text-slate-700">
+                      Customer mobile
+                    </label>
+                    <input
+                      id="client-phone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="off"
+                      placeholder="e.g. 07700 900123"
+                      value={clientPhone}
+                      onChange={(e) => setClientPhone(e.target.value)}
+                      className="min-h-12 w-full rounded-lg border border-slate-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-clay-700"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="client-email" className="mb-1 block text-xs font-semibold text-slate-700">
+                      Customer email <span className="font-normal text-slate-500">(optional)</span>
+                    </label>
+                    <input
+                      id="client-email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="off"
+                      placeholder="e.g. jane@example.com"
+                      value={clientEmail}
+                      onChange={(e) => setClientEmail(e.target.value)}
+                      className="min-h-12 w-full rounded-lg border border-slate-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-clay-700"
+                    />
+                    <p className="mt-1 text-xs text-slate-500">Saved to Customers when you save or send.</p>
                   </div>
                   <div className="sm:col-span-2">
                     <label htmlFor="client-address" className="mb-1 block text-xs font-semibold text-slate-700">

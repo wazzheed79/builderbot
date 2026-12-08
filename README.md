@@ -164,6 +164,7 @@ Dates are the dates on the commits. The same history, in [Keep a Changelog](http
 
 ### 8 December 2026
 
+- Customer mobile and email boxes on the quote. Saving or sending a quote now adds the customer to Customers (or links to the one already there), so WhatsApp and text go straight to their number. No database migration.
 - Send by text. A quote can go out as a text message as well as WhatsApp, and on a phone the Send button at the bottom of the screen offers both before the first save. No database migration.
 
 ### 7 December 2026
