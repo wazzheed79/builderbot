@@ -48,7 +48,7 @@ export default function HomeCtas({
             href="/try"
             className={`inline-flex min-h-12 items-center justify-center rounded-xl px-5 text-base font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay-800 ${primary}`}
           >
-            Try it free – no sign-up
+            Try free, sign up to send
           </Link>
           <Link
             href="/login"

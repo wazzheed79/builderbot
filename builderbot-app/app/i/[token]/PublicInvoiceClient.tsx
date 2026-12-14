@@ -88,14 +88,14 @@ export default function PublicInvoiceClient({ token }: { token: string }) {
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-600 shadow-2xs hover:border-clay-400 hover:text-clay-800 transition"
+          className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-2xl border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-600 shadow-2xs hover:border-clay-400 hover:text-clay-800 transition"
         >
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-clay-700 text-white font-black text-[10px]">
             CQ
           </span>
           <span>Invoiced with <strong className="font-bold text-ink">{brand.name}</strong></span>
           <span className="text-stone-300">·</span>
-          <span className="text-clay-700 hover:underline">Free for UK trades →</span>
+          <span className="text-clay-700 hover:underline">{brand.foundingDetail}</span>
         </Link>
       </div>
     </div>

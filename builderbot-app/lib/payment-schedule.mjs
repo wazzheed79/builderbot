@@ -168,33 +168,47 @@ export function scheduleForCustomer(input = {}) {
 }
 
 /**
- * Lines for the customer quote. No stages keeps today's two sentences.
- * A covers line is added only when the trade wrote one.
+ * What the customer pays to book the job. The percent is of the quote total,
+ * so it is not read as the VAT rate on the line above.
+ * With VAT: "Pay £204.00 to book (20% of total incl. VAT)"
+ * Without VAT: "Pay £204.00 to book (20% of total)"
+ * @param {unknown} amount
+ * @param {unknown} percent
+ * @param {unknown} [vatCharged]
+ */
+export function depositToBookText(amount, percent, vatCharged = false) {
+  const pct = clampPercent(percent);
+  const money = roundMoney(Math.max(0, Number(amount) || 0));
+  if (pct <= 0 || money <= 0) return "Nothing to pay to book";
+  const share = vatCharged
+    ? `${formatPercent(pct)}% of total incl. VAT`
+    : `${formatPercent(pct)}% of total`;
+  return `Pay ${formatGbp(money)} to book (${share})`;
+}
+
+/**
+ * Lines for the customer quote, the printout, and the accept box.
+ * No stages keeps the booking line and the balance. A covers line is added
+ * only when the trade wrote one. vatCharged only changes the booking words.
  * @param {ReturnType<typeof buildPaymentSchedule>} schedule
+ * @param {{ vatCharged?: boolean }} [options]
  * @returns {{ text: string, bullet: boolean }[]}
  */
-export function paymentScheduleLines(schedule) {
-  const deposit = formatGbp(schedule.depositAmount);
-  const depositPercent = formatPercent(schedule.depositPercent);
+export function paymentScheduleLines(schedule, options = {}) {
+  const booking = depositToBookText(
+    schedule.depositAmount,
+    schedule.depositPercent,
+    Boolean(options.vatCharged)
+  );
   if (!schedule.hasStages) {
     /** @type {{ text: string, bullet: boolean }[]} */
-    const lines = [
-      {
-        text: `${depositPercent}% deposit (${deposit}) required upon quote acceptance.`,
-        bullet: true,
-      },
-    ];
+    const lines = [{ text: booking, bullet: true }];
     if (schedule.covers) lines.push({ text: `Covers: ${schedule.covers}`, bullet: true });
     lines.push({ text: "Remaining balance due upon completion of works.", bullet: true });
     return lines;
   }
   /** @type {{ text: string, bullet: boolean }[]} */
-  const lines = [
-    {
-      text: `Deposit ${deposit} (${depositPercent}%) due on acceptance`,
-      bullet: false,
-    },
-  ];
+  const lines = [{ text: booking, bullet: false }];
   if (schedule.covers) lines.push({ text: `Covers: ${schedule.covers}`, bullet: false });
   for (const stage of schedule.stages) {
     const when = stage.due ? `, ${stage.due}` : "";

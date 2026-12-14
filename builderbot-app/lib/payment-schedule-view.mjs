@@ -15,6 +15,7 @@ const VARIANT_CLASS = {
  *   depositCovers?: string,
  *   stagePayments?: { label?: string, percent?: number, due?: string }[],
  *   variant?: "document" | "modal" | "banner",
+ *   vatCharged?: boolean,
  * }} props
  */
 export function PaymentScheduleView({
@@ -23,9 +24,10 @@ export function PaymentScheduleView({
   depositCovers = "",
   stagePayments = [],
   variant = "document",
+  vatCharged = false,
 }) {
   const schedule = scheduleForCustomer({ total, depositPercent, depositCovers, stagePayments });
-  const lines = paymentScheduleLines(schedule);
+  const lines = paymentScheduleLines(schedule, { vatCharged });
   const heading = schedule.hasStages ? "Payment schedule" : "Payment & Deposit Terms:";
   const headingClass =
     variant === "banner"

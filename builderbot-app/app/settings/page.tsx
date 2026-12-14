@@ -32,6 +32,7 @@ import {
 import NumberField from "@/components/NumberField";
 import { useAuth } from "@/components/AuthProvider";
 import { parseUkVatNumber } from "@/lib/vat.mjs";
+import { brand } from "@/lib/brand.mjs";
 
 export default function SettingsPage() {
   const [profile, setProfile] = useState<BusinessProfile>(() => getBusinessProfile());
@@ -840,9 +841,9 @@ export default function SettingsPage() {
         </div>
 
         <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <h2 className="font-bold text-lg text-ink">Free beta</h2>
+          <h2 className="font-bold text-lg text-ink">Pricing</h2>
           <p className="text-sm text-stone-600">
-            Card payments and paid plans are switched off. You will not be charged. Photos you add to a quote are stored with that quote once you are signed in.
+            {brand.foundingDetail} Card payments are switched off on this site today. Photos you add to a quote are stored with that quote once you are signed in.
           </p>
           <Link href="/pricing" className="inline-flex text-sm font-semibold text-clay-800 underline">
             What is included

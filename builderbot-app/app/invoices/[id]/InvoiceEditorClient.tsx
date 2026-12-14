@@ -141,7 +141,10 @@ export default function InvoiceEditorClient({ invoiceId }: { invoiceId: string }
             onChange={(event) => setDraft({ ...draft, vatEnabled: event.target.checked })}
             className="h-5 w-5"
           />
-          Charge 20% VAT. Line prices are excluding VAT.
+          Charge 20% VAT
+          {draft.vatEnabled
+            ? ". Line prices are excluding VAT."
+            : ". No VAT is added. The total is what the customer pays."}
         </label>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button

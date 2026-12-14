@@ -16,17 +16,16 @@ export default function TermsPage() {
       <h1 className="mt-4 text-3xl font-black text-ink tracking-tight">Terms of use</h1>
       <p className="mt-2 text-sm font-semibold text-stone-500">Last updated 30 October 2026</p>
       <p className="mt-3 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-4">
-        Plain-language terms for the free beta. Not legal advice.
+        Plain-language terms. Not legal advice. {brand.foundingDetail}
       </p>
 
       <div className="mt-8 space-y-6 text-sm text-stone-700 leading-relaxed">
         <section>
-          <h2 className="text-lg font-bold text-ink">The beta is free</h2>
+          <h2 className="text-lg font-bold text-ink">What it costs</h2>
           <p className="mt-2">
             {brand.name}, run by <strong>{brand.ownerName}</strong>, {brand.ownerRole}.{" "}
-            {brand.foundingDetail} Paid plans and card payments are not available yet. You will
-            not be charged during the beta. The price may change later, and you would be told
-            before any charge.
+            {brand.foundingDetail} Card payments are not taken on this site today. The price may
+            change later, and you would be told before any charge.
           </p>
         </section>
         <section>

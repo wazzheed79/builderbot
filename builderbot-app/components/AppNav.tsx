@@ -65,9 +65,6 @@ export default function AppNav() {
               <span className="font-extrabold text-lg tracking-tight text-ink flex items-center gap-1.5 min-w-0">
                 <span className="sm:hidden truncate">{brand.shortName}</span>
                 <span className="hidden sm:inline truncate">{brand.name}</span>
-                <span className="hidden 2xl:inline-flex items-center whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-semibold bg-clay-50 text-clay-800 border border-clay-200">
-                  Free beta
-                </span>
               </span>
               <span className="text-[11px] font-medium text-stone-500 -mt-1 hidden 2xl:block">
                 {brand.tagline}
@@ -137,13 +134,6 @@ export default function AppNav() {
               <div className="flex items-center gap-1.5">
                 <Link
                   href="/login"
-                  className="hidden sm:inline-flex lg:hidden 2xl:inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                  <span>Demo Mode</span>
-                </Link>
-                <Link
-                  href="/login"
                   className="inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold px-1.5 sm:px-3 py-1.5 rounded-lg hover:bg-slate-100 transition"
                 >
                   <LogIn className="hidden sm:block w-4 h-4 text-slate-500" />
@@ -164,7 +154,7 @@ export default function AppNav() {
                 </>
               ) : (
                 <>
-                  <span className="hidden sm:inline">Try it free</span>
+                  <span className="hidden sm:inline">Try free, sign up to send</span>
                   <span className="sm:hidden">Try</span>
                 </>
               )}

@@ -30,14 +30,14 @@ export default function OpenGraphImage() {
           <div
             style={{
               display: "flex",
-              fontSize: 26,
+              fontSize: 28,
               fontWeight: 700,
-              letterSpacing: 2,
-              textTransform: "uppercase",
+              lineHeight: 1.3,
               color: "#a84322",
+              maxWidth: 980,
             }}
           >
-            Free in beta for UK trades
+            {brand.foundingDetail}
           </div>
           <div style={{ display: "flex", fontSize: 76, fontWeight: 800, lineHeight: 1.02 }}>
             {brand.name}
