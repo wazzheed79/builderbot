@@ -21,6 +21,7 @@ import {
   Receipt,
   CheckCircle2,
   ChevronRight,
+  X,
 } from "lucide-react";
 import {
   Job,
@@ -553,7 +554,7 @@ export default function CustomerProfileClient({
                                   : "bg-slate-100 text-slate-700"
                               }`}
                             >
-                              {q.status === "Viewed" ? "👀 Viewed" : q.status}
+                              {q.status === "Viewed" ? "Viewed" : q.status}
                             </span>
                             {q.status === "Accepted" && q.acceptedSignatureName && (
                               <span className="block text-[10px] text-emerald-700 font-medium mt-0.5">
@@ -882,9 +883,10 @@ export default function CustomerProfileClient({
               <button
                 type="button"
                 onClick={() => setShowAddJobModal(false)}
-                className="text-slate-400 hover:text-slate-600 font-bold"
+                aria-label="Close"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-400 hover:text-slate-600"
               >
-                ✕
+                <X className="mx-auto h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 

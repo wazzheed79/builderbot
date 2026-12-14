@@ -18,6 +18,7 @@ import {
   Share2,
   Camera,
   MessageSquare,
+  X,
 } from "lucide-react";
 import {
   getQuoteById,
@@ -1220,7 +1221,7 @@ export default function CustomerQuoteClient({
                 aria-label="Close"
                 className="text-slate-400 hover:text-slate-600 font-bold min-h-11 min-w-11"
               >
-                ✕
+                <X className="mx-auto h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
