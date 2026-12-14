@@ -544,7 +544,7 @@ export default function Home() {
             <p className="mt-3 text-sm text-paper/75">No card needed to try.</p>
           </div>
           <div className="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-5 sm:p-6">
-            <h3 className="text-base font-bold text-paper">What you get</h3>
+            <h3 className="text-base font-bold text-paper">Included in the price</h3>
             <ul className="mt-4 space-y-3 text-sm leading-snug text-paper/90">
               {PRICING_INCLUDES.map((item) => (
                 <li key={item} className="flex items-start gap-2.5">
