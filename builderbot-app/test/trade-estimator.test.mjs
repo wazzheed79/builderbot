@@ -205,3 +205,9 @@ test("estimateTradeJob: cross-references site inspection photos in scope of work
   );
   assert.ok(withPhotos.scopeOfWork.includes("2 site inspection photo(s)"));
 });
+
+test("a double panel radiator is not quoted as fencing", () => {
+  const estimate = estimateTradeJob("Replace living room radiator with a new double panel radiator and TRVs. Half a day.", "");
+  assert.doesNotMatch(estimate.title, /fenc/i);
+  assert.doesNotMatch(estimate.items.map((i) => i.description).join(" "), /featheredge|fence/i);
+});
