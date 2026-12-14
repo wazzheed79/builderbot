@@ -59,6 +59,8 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ### Fixed
 
+- The home page has a “What it looks like on a phone” section with three real screenshots of the app (the quote builder, the customer's quote, and choosing Standard, Better, or Premium) in phone frames, using a sample business and customer that are labelled as not real. They swipe sideways on a phone and sit in a row on a computer.
+
 - Home page polish. One pricing section, after the questions, gives the founding offer in the same words as before, says no VAT is charged (Chuffed Quotes is not VAT registered), lists what you get, and links to Pricing. The offer is no longer repeated in the hero checklist or the footer, and “No card is taken on this site today” is now “No card needed to try.” The example chips use icons instead of emoji and no longer cut their names off. The questions open with a chevron instead of “+”. The From Michael Boylen card has a round monogram, and can show a photo once one is set in `brand.founderPhoto`. On a tablet or computer the sample quote sits in a phone frame. Sections have less empty space on a phone.
 - Emoji removed from the app's screens: close buttons use an X icon, and the settings, flyer, walkthrough, and customer pages no longer use emoji.
 - The day rate calculator's year example gives dates as a day and month (“paid off by 10 June”), so it does not read as a past date.

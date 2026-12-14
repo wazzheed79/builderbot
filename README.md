@@ -164,6 +164,7 @@ Dates are the dates on the commits. The same history, in [Keep a Changelog](http
 
 ### 14 December 2026
 
+- Home page: three real phone screenshots of the app (quote builder, customer quote, choosing a price) with sample data labelled as not real.
 - Home page polish: one pricing section (same offer wording, “No VAT charged”, what you get), the offer no longer repeated in the hero list and footer, icons instead of emoji, chips that do not cut off, a monogram founder card, and the sample quote in a phone frame on larger screens. The calculator's year example drops the year from its dates.
 - Polish pass, bugs first: radiator quotes get radiator wording for Standard, Better, and Premium (not tap repair wording), and a “double panel radiator” rough estimate is no longer a fence. The bars fixed to the foot of `/try` and the day rate calculator no longer cover content, and the `/try` bar hides while its sign-up card shows. `/try` and the quote builder show a clear waiting state while the AI writes. The sign-in page uses the site colours, says “Create your account” in that mode, and shows a message next to an empty or wrong field. The home page sample quote no longer overlaps on a narrow phone.
 - Customer quotes say “Pay £204.00 to book (20% of total incl. VAT)” when VAT is charged, or “(20% of total)” when it is not, including the printout and the accept box. The quote editor calls that row “To book the job” and says the percent is of the total, not the VAT rate.
