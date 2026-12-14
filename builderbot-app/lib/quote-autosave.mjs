@@ -147,8 +147,11 @@ export function newCloudDraftId() {
  * @param {Record<string, unknown>} snapshot
  * @param {string | undefined} existingStatus
  */
-export function canCloudSync(snapshot, existingStatus) {
+export function canCloudSync(snapshot, existingStatus, frozenHistory = false) {
   if (!snapshotHasWork(snapshot)) return false;
+  // A new version still holds the accepted prices. A draft autosave would replace
+  // that online copy and drop the frozen snapshot.
+  if (frozenHistory) return false;
   // A quote already open might be one the customer can see. Only a known draft is updated.
   if (snapshot.activeQuoteId) return existingStatus === "Draft";
   return !existingStatus || existingStatus === "Draft";
@@ -189,11 +192,11 @@ export function autosaveRowToRetire(cloudDraftId, activeQuoteId) {
 }
 
 /**
- * @param {{ online: boolean, signedIn: boolean, snapshot: Record<string, unknown>, existingStatus?: string }} input
+ * @param {{ online: boolean, signedIn: boolean, snapshot: Record<string, unknown>, existingStatus?: string, frozenHistory?: boolean }} input
  * @returns {"sync" | "wait" | "skip"}
  */
 export function cloudSyncPlan(input) {
-  if (!input.signedIn || !canCloudSync(input.snapshot, input.existingStatus)) return "skip";
+  if (!input.signedIn || !canCloudSync(input.snapshot, input.existingStatus, input.frozenHistory)) return "skip";
   return input.online ? "sync" : "wait";
 }
 

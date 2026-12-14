@@ -162,6 +162,10 @@ A longer click-by-click list for a first deploy is in [BETA_SETUP.md](BETA_SETUP
 
 Dates are the dates on the commits. The same history, in [Keep a Changelog](https://keepachangelog.com/) form, is in [CHANGELOG.md](CHANGELOG.md).
 
+### 14 December 2026
+
+- An accepted quote is locked. The customer’s name, the date, and the version are shown on both the customer link and the tradesperson’s quote (“Accepted by Sarah Jenkins on 14 December 2026, version 1”). Changing it means a new version, which the customer has to accept again. Earlier versions stay available to the tradesperson. Accepting also shows a short 14-day cancellation note, and an optional tick if they want work to start inside those 14 days. That tick is shown to the tradesperson. Settings shows the same wording. It is not legal advice. Apply `builderbot-app/supabase/migrations/20261214120000_quote_acceptance_versions.sql` in the Supabase SQL editor only after you have said yes. Until then, a new version stays on this phone and the customer still sees the accepted quote.
+
 ### 8 December 2026
 
 - Customer mobile and email boxes on the quote. Saving or sending a quote now adds the customer to Customers (or links to the one already there), so WhatsApp and text go straight to their number. No database migration.

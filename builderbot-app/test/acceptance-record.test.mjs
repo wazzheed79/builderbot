@@ -67,7 +67,6 @@ test("the database keeps one acceptance row and blocks later changes", () => {
     assert.match(sql, /client_ip TEXT/);
     assert.match(sql, /total_accepted NUMERIC NOT NULL/);
     assert.match(sql, /selected_option_id TEXT/);
-    assert.match(sql, /quote_token TEXT NOT NULL UNIQUE/);
     assert.match(sql, /BEFORE UPDATE OR DELETE ON public\.quote_acceptances/);
     assert.match(sql, /BEFORE TRUNCATE ON public\.quote_acceptances/);
     assert.match(sql, /A typed acceptance cannot be changed/);
@@ -85,6 +84,8 @@ test("the database keeps one acceptance row and blocks later changes", () => {
     migration,
     /GRANT EXECUTE ON FUNCTION public\.submit_public_quote_decision\(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT\) TO anon, authenticated, service_role/
   );
+  assert.match(migration, /quote_token TEXT NOT NULL UNIQUE/);
+  assert.match(schema, /UNIQUE \(quote_token, version\)/);
   assert.match(schema, /accepted_signature_name = v_name/);
 });
 

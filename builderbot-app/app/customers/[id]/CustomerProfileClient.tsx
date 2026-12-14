@@ -33,6 +33,7 @@ import {
 } from "@/lib/storage";
 import { getWhatsAppShareUrl, getWhatsAppInvoiceShareUrl, normalizePhoneNumber } from "@/lib/share";
 import { hasBusinessName } from "@/lib/business-name.mjs";
+import { acceptanceLineForQuote, earlyStartLine } from "@/lib/quote-version.mjs";
 import { BusinessNamePrompt } from "@/components/BusinessNamePrompt";
 import { QuoteFollowUp } from "@/components/quotes/QuoteFollowUp";
 import DeleteDraftQuote from "@/components/quotes/DeleteDraftQuote";
@@ -555,11 +556,16 @@ export default function CustomerProfileClient({
                             >
                               {q.status === "Viewed" ? "👀 Viewed" : q.status}
                             </span>
-                            {q.status === "Accepted" && q.acceptedSignatureName && (
+                            {acceptanceLineForQuote(q) ? (
                               <span className="block text-[10px] text-emerald-700 font-medium mt-0.5">
-                                Typed acceptance: {q.acceptedSignatureName}
+                                {acceptanceLineForQuote(q)}
                               </span>
-                            )}
+                            ) : null}
+                            {earlyStartLine(q.startWithinCancellation) ? (
+                              <span className="block text-[10px] text-slate-600 font-medium mt-0.5">
+                                {earlyStartLine(q.startWithinCancellation)}
+                              </span>
+                            ) : null}
                             <QuoteFollowUp quote={q} companyName={businessProfile.companyName} />
                           </td>
                           <td className="py-4 px-6 text-right whitespace-nowrap space-x-2">
