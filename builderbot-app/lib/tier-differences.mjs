@@ -103,6 +103,23 @@ const PACKS = {
       "The cupboard under the sink checked for other drips",
     ],
   },
+  radiator: {
+    standard: [
+      "The old radiator drained down and taken off",
+      "The new radiator hung on new brackets and connected",
+      "The system refilled, bled, and checked for drips",
+    ],
+    better: [
+      "Thermostatic valves, not plain on-off valves",
+      "Inhibitor added when the system is refilled",
+      "The pipe tails to the radiator tidied and clipped",
+    ],
+    premium: [
+      "A higher-output or designer radiator you agree before we order",
+      "Chrome valves to suit the new radiator",
+      "Every radiator in the house bled and balanced",
+    ],
+  },
   electrical: {
     standard: [
       "The lights or sockets in the job, isolated and tested",
@@ -683,6 +700,13 @@ export function selectTierPack(context = {}) {
   const notes = String(context.notes || "");
   const trade = String(context.trade || "");
   let pack = matchPack(quoted) || matchPack(`${notes}\n${trade}`) || matchTrade(trade) || "general";
+  // A radiator job is plumbing, but the tap and waste wording does not fit it.
+  if (
+    (pack === "plumbing" || pack === "small-repair" || pack === "general") &&
+    /\bradiators?\b|\btrvs?\b/.test(`${quoted}\n${notes}`.toLowerCase())
+  ) {
+    pack = "radiator";
+  }
   if (pack === "decorating" && customerSuppliesPaint(`${notes}\n${quoted}`)) {
     pack = "decorating-customer-paint";
   }

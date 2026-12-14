@@ -149,6 +149,8 @@ function chooseFallbackKind(lower, trade = "") {
     return "roofing";
   }
   if (isAmbiguousTileRepair(lower) && family !== "bathroom") return "small-repair";
+  // "Double panel radiator" is not a fence panel.
+  if (/\bradiators?\b/.test(lower) && !mentionsBoiler(lower) && !isFullKitchenFit(lower)) return "plumbing-repair";
   if (
     isKitchenSinkRepair(lower) ||
     (family === "plumbing" && isPlumbingRepairJob(lower) && !isFullKitchenFit(lower) && !mentionsBoiler(lower))
@@ -1052,7 +1054,7 @@ export function estimateTradeJob(notes = "", trade = "", pricingMemory = null, p
 
   return {
     title,
-    scopeOfWork: `${roughPrefix}Scope of works: ${notes.trim()}.${tradeNote}${photoNote} Check materials, hours, and rates before sending this to a customer.`,
+    scopeOfWork: `${roughPrefix}Scope of works: ${notes.trim().replace(/[.\s]+$/, "")}.${tradeNote}${photoNote} Check materials, hours, and rates before sending this to a customer.`,
     suggestedDepositPercent,
     items,
   };

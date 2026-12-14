@@ -314,3 +314,14 @@ test("the quote prompts ask for concrete tier changes and do not price them", ()
     assert.match(source, /"tierChanges"/);
   }
 });
+
+test("a radiator job gets radiator wording, not tap and waste wording", () => {
+  const notes = "Replace living room radiator, old one is leaking. Fit new double panel and TRVs, refill and bleed.";
+  const estimate = estimateTradeJob(notes, "Plumbing");
+  assert.equal(selectTierPack({ notes, title: estimate.title, items: estimate.items }), "radiator");
+  const aiTitle = { notes: "", title: "Living Room Radiator Replacement", items: [{ description: "Double panel radiator 600x1000" }] };
+  const changes = fallbackTierChanges(aiTitle);
+  const text = [...changes.standard, ...changes.better, ...changes.premium].join(" ");
+  assert.doesNotMatch(text, /mixer tap|waste trap|slow waste/i);
+  assert.match(text, /radiator/i);
+});
