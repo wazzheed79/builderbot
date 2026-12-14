@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { brand, configuredSiteUrl } from "@/lib/brand.mjs";
 import { OWN_PRICES_LINE } from "@/lib/price-memory.mjs";
@@ -22,6 +23,25 @@ import {
 
 /** Chuffed Quotes is not VAT registered. Change this line if that changes. Empty hides it. */
 const PRICING_VAT_LINE = "No VAT charged. Chuffed Quotes is not VAT registered.";
+
+/** Real screenshots of the app with sample data (390 x 844 phone, saved at 2x). Retake when those screens change. */
+const APP_SCREENS = [
+  {
+    src: "/screens/builder-job.webp",
+    caption: "Type or talk the job. Build the quote, then check the prices.",
+    alt: "The quote builder on a phone: rough notes for an en-suite refit, a Build the quote button, and a £1,665 total.",
+  },
+  {
+    src: "/screens/customer-quote.webp",
+    caption: "Your customer opens the link. No app or login.",
+    alt: "The customer's quote on a phone: Premier Trade Services, En-suite Bathroom Renovation, from £1,665, with an Accept button.",
+  },
+  {
+    src: "/screens/customer-choose.webp",
+    caption: "They pick Standard, Better, or Premium and accept.",
+    alt: "The customer choosing a price: Standard £1,665, Better £1,914.75, Premium £2,164.50, each with what it includes.",
+  },
+];
 
 const PRICING_INCLUDES = [
   "Quotes from your notes or your voice, itemised for you",
@@ -367,6 +387,45 @@ export default function Home() {
             ))}
           </ul>
         </div>
+      </section>
+
+      <section
+        className="border-t border-stone-200 bg-paper py-12 sm:py-16"
+        aria-labelledby="screens-heading"
+      >
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <h2 id="screens-heading" className="text-3xl font-black tracking-tight text-ink">
+            What it looks like on a phone
+          </h2>
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-stone-700">
+            Screenshots of the real app. The business, customer, and prices are a sample.
+          </p>
+        </div>
+        <ol className="mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 sm:px-6 lg:mx-auto lg:grid lg:max-w-6xl lg:grid-cols-3 lg:gap-8 lg:overflow-visible lg:px-8">
+          {APP_SCREENS.map((screen, index) => (
+            <li key={screen.src} className="w-[72vw] max-w-[280px] shrink-0 snap-center lg:w-auto lg:max-w-none">
+              <div className="mx-auto max-w-[300px] rounded-[2.25rem] bg-ink p-2.5 shadow-xl shadow-ink/25">
+                <Image
+                  src={screen.src}
+                  alt={screen.alt}
+                  width={390}
+                  height={844}
+                  sizes="(min-width: 1024px) 300px, 72vw"
+                  className="h-auto w-full rounded-[1.75rem]"
+                />
+              </div>
+              <p className="mx-auto mt-4 max-w-[300px] text-sm font-bold text-ink">
+                <span className="mr-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-clay-700 text-xs text-white">
+                  {index + 1}
+                </span>
+                {screen.caption}
+              </p>
+            </li>
+          ))}
+        </ol>
+        <p className="mx-auto mt-2 max-w-6xl px-4 text-xs text-stone-600 sm:px-6 lg:px-8">
+          Sample quote, not a real business. Premier Trade Services and Sarah Jenkins are not real.
+        </p>
       </section>
 
       <section className="border-t border-stone-200 bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8" aria-labelledby="how-heading">
