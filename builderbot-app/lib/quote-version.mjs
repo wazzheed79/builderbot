@@ -31,6 +31,92 @@ export const VERSION_SAVE_BLOCKED =
 const LONDON = "Europe/London";
 
 /**
+ * @typedef {object} LineSnapshot
+ * @property {string} id
+ * @property {"labor" | "material" | "service"} type
+ * @property {string} description
+ * @property {number} quantity
+ * @property {string} unit
+ * @property {number} rate
+ * @property {boolean} [usualPrice]
+ * @property {"list" | "settings"} [rateSource]
+ */
+
+/**
+ * @typedef {object} StageSnapshot
+ * @property {string} label
+ * @property {number} percent
+ * @property {string} due
+ */
+
+/**
+ * A frozen copy of the prices, lines, and name the customer accepted.
+ * @typedef {object} AcceptanceSnapshot
+ * @property {number} version
+ * @property {string} title
+ * @property {string} notes
+ * @property {LineSnapshot[]} items
+ * @property {number} subtotal
+ * @property {boolean} vatEnabled
+ * @property {number} vat
+ * @property {number} total
+ * @property {number} depositPercent
+ * @property {number} deposit
+ * @property {string} [depositCovers]
+ * @property {StageSnapshot[]} stagePayments
+ * @property {string} [selectedOptionId]
+ * @property {string} [selectedOptionLabel]
+ * @property {string} acceptedSignatureName
+ * @property {string} acceptedAt
+ * @property {boolean} [startWithinCancellation]
+ * @property {string} [quoteCreatedAt]
+ */
+
+/**
+ * The fields versioning reads. A stored quote has these, plus its own id and customer.
+ * @typedef {object} VersionQuote
+ * @property {string} [id]
+ * @property {string} [status]
+ * @property {number} [version]
+ * @property {AcceptanceSnapshot[]} [acceptedVersions]
+ * @property {string} [acceptedSignatureName]
+ * @property {string} [acceptedAt]
+ * @property {boolean} [startWithinCancellation]
+ * @property {string} [selectedOptionId]
+ * @property {string} [createdAt]
+ * @property {string} [title]
+ * @property {string} [notes]
+ * @property {LineSnapshot[]} [items]
+ * @property {unknown[]} [options]
+ * @property {number} [subtotal]
+ * @property {boolean} [vatEnabled]
+ * @property {number} [vat]
+ * @property {number} [total]
+ * @property {number} [depositPercent]
+ * @property {number} [deposit]
+ * @property {string} [depositCovers]
+ * @property {StageSnapshot[]} [stagePayments]
+ * @property {string} [rejectedReason]
+ * @property {string} [rejectedAt]
+ */
+
+/**
+ * @typedef {object} AcceptanceInput
+ * @property {unknown} [typedName]
+ * @property {unknown} [acceptedAt]
+ * @property {unknown} [startWithinCancellation]
+ * @property {unknown} [selectedOptionId]
+ */
+
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
+function isRecord(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
  * @param {unknown} value
  */
 function text(value) {
@@ -67,11 +153,12 @@ function lineType(value) {
 /**
  * A copy of the lines. Later edits must not change a stored acceptance.
  * @param {unknown} items
+ * @returns {LineSnapshot[]}
  */
 export function copyLineItems(items) {
   const list = Array.isArray(items) ? items : [];
   return list.map((item) => {
-    const row = item && typeof item === "object" ? /** @type {any} */ (item) : {};
+    const row = isRecord(item) ? item : {};
     const rateSource = row.rateSource === "list" || row.rateSource === "settings" ? row.rateSource : undefined;
     return {
       id: text(row.id).slice(0, 80),
@@ -159,18 +246,16 @@ export function earlyStartLine(value) {
 /**
  * The price the customer is looking at, including the option they picked.
  * Totals are copied. They are not worked out again.
- * @param {any | null | undefined} quote
+ * @param {VersionQuote | null | undefined} quote
  * @param {unknown} [selectedOptionId]
  * @param {boolean} [preferOption] When false, keep the quote's own lines. An accepted quote already has the chosen lines copied onto it.
  */
 export function pricedView(quote, selectedOptionId, preferOption = true) {
-  const source = quote && typeof quote === "object" ? quote : {};
+  const source = isRecord(quote) ? quote : {};
   const options = Array.isArray(source.options) ? source.options : [];
   const requested = text(selectedOptionId || source.selectedOptionId).slice(0, 80);
-  const match = options.find(
-    (item) => item && typeof item === "object" && text(/** @type {any} */ (item).id) === requested
-  );
-  const found = match && typeof match === "object" ? /** @type {any} */ (match) : null;
+  const match = options.find((item) => isRecord(item) && text(item.id) === requested);
+  const found = isRecord(match) ? match : null;
   const chosen = preferOption && options.length > 1 ? found : null;
   const label = text((chosen || found)?.label).slice(0, 80);
   return {
@@ -191,7 +276,7 @@ export function pricedView(quote, selectedOptionId, preferOption = true) {
 }
 
 /**
- * @param {any} view
+ * @param {ReturnType<typeof pricedView>} view
  * @param {number} version
  * @param {{ typedName?: unknown, acceptedAt?: unknown, startWithinCancellation?: unknown, quoteCreatedAt?: unknown }} input
  */
@@ -237,15 +322,15 @@ function acceptedStamp(value) {
 /**
  * One stored acceptance. Invalid rows are dropped.
  * @param {unknown} value
- * @returns {any[]}
+ * @returns {AcceptanceSnapshot[]}
  */
 export function cleanSnapshots(value) {
   const list = Array.isArray(value) ? value : [];
-  /** @type {any[]} */
+  /** @type {AcceptanceSnapshot[]} */
   const snapshots = [];
   for (const item of list) {
-    if (!item || typeof item !== "object") continue;
-    const row = /** @type {any} */ (item);
+    if (!isRecord(item)) continue;
+    const row = item;
     const view = pricedView(
       {
         title: row.title,
@@ -286,8 +371,8 @@ export function cleanSnapshots(value) {
 
 /**
  * Acceptances already stored, or version 1 built from an older accepted quote.
- * @param {any | null | undefined} quote
- * @returns {any[]}
+ * @param {VersionQuote | null | undefined} quote
+ * @returns {AcceptanceSnapshot[]}
  */
 export function versionsForQuote(quote) {
   const stored = cleanSnapshots(quote?.acceptedVersions);
@@ -303,7 +388,7 @@ export function versionsForQuote(quote) {
 }
 
 /**
- * @param {any | null | undefined} quote
+ * @param {VersionQuote | null | undefined} quote
  */
 export function quoteHasFrozenHistory(quote) {
   return Array.isArray(quote?.acceptedVersions) && quote.acceptedVersions.length > 0;
@@ -311,14 +396,11 @@ export function quoteHasFrozenHistory(quote) {
 
 /**
  * Freeze the prices on screen into an accepted quote.
- * @param {any} quote
- * @returns {any}
- * @param {{
- *   typedName?: unknown,
- *   acceptedAt?: unknown,
- *   startWithinCancellation?: unknown,
- *   selectedOptionId?: unknown
- * }} input
+ * The result is the same quote, with the accepted prices and the snapshot kept on it.
+ * @template {VersionQuote} T
+ * @param {T} quote
+ * @param {AcceptanceInput} input
+ * @returns {T | null}
  */
 export function recordAcceptance(quote, input) {
   if (!quote || typeof quote !== "object") return null;
@@ -359,9 +441,10 @@ export function recordAcceptance(quote, input) {
 /**
  * The accepted quote stays in the history. The copy on screen can be edited,
  * and it is not accepted until the customer agrees again.
- * @param {any} quote
+ * @template {VersionQuote} T
+ * @param {T} quote
  * @param {Date} [now]
- * @returns {any}
+ * @returns {T | null}
  */
 export function createNextVersion(quote, now = new Date()) {
   if (!isQuoteLocked(quote)) return null;
@@ -393,8 +476,9 @@ export function createNextVersion(quote, now = new Date()) {
 
 /**
  * Put the last accepted version back. Used when a new draft is thrown away.
- * @param {any} quote
- * @returns {any}
+ * @template {VersionQuote} T
+ * @param {T} quote
+ * @returns {T | null}
  */
 export function restoreLatestAcceptance(quote) {
   const history = versionsForQuote(quote);
@@ -429,8 +513,8 @@ export function restoreLatestAcceptance(quote) {
 /**
  * An accepted quote can only be saved when the save is the next version
  * and the accepted copy is still in the history.
- * @param {any | null | undefined} existing
- * @param {any | null | undefined} incoming
+ * @param {VersionQuote | null | undefined} existing
+ * @param {VersionQuote | null | undefined} incoming
  */
 export function lockedSaveAllowed(existing, incoming) {
   if (!existing || !isQuoteLocked(existing)) return true;
@@ -445,7 +529,7 @@ export function lockedSaveAllowed(existing, incoming) {
 /**
  * A stable description of the prices on screen, so a later edit cannot be
  * accepted as if the customer had seen it.
- * @param {any | null | undefined} quote
+ * @param {VersionQuote | null | undefined} quote
  * @param {unknown} [selectedOptionId]
  */
 export function acceptanceFingerprint(quote, selectedOptionId) {
@@ -472,8 +556,9 @@ export function acceptanceFingerprint(quote, selectedOptionId) {
 }
 
 /**
- * @param {any | null | undefined} quote
+ * @param {VersionQuote | null | undefined} quote
  * @param {unknown} [selectedOptionId]
+ * @returns {{ total: number, vat: number, deposit: number }}
  */
 export function seenMoney(quote, selectedOptionId) {
   const view = pricedView(quote, selectedOptionId);
@@ -486,7 +571,7 @@ export function seenMoney(quote, selectedOptionId) {
 
 /**
  * True when the prices just loaded are the prices the customer is accepting.
- * @param {any | null | undefined} quote
+ * @param {VersionQuote | null | undefined} quote
  * @param {{
  *   selectedOptionId?: unknown,
  *   fingerprint?: unknown,
@@ -509,23 +594,21 @@ export function seenPricesMatch(quote, seen) {
 /**
  * Keep a newer version that is only on this phone when the cloud copy
  * does not have it yet. An older local copy does not win.
- * @param {unknown} localQuotes
- * @param {unknown} cloudQuotes
+ * @param {readonly VersionQuote[]} localQuotes
+ * @param {readonly unknown[]} cloudQuotes
+ * @returns {VersionQuote[]}
  */
 export function mergeCloudQuotes(localQuotes, cloudQuotes) {
   const localList = Array.isArray(localQuotes) ? localQuotes : [];
   const cloudList = Array.isArray(cloudQuotes) ? cloudQuotes : [];
-  /** @type {Map<string, any>} */
+  /** @type {Map<string, VersionQuote>} */
   const localById = new Map(
-    localList
-      .filter((quote) => quote && typeof quote === "object")
-      .map((quote) => [String(/** @type {any} */ (quote).id), /** @type {any} */ (quote)])
+    localList.filter(isRecord).map((quote) => [String(quote.id ?? ""), /** @type {VersionQuote} */ (quote)])
   );
-  return cloudList.map((cloud) => {
-    if (!cloud || typeof cloud !== "object") return cloud;
-    const row = /** @type {any} */ (cloud);
+  return cloudList.filter(isRecord).map((cloud) => {
+    const row = /** @type {VersionQuote} */ (cloud);
     const local = localById.get(String(row.id));
-    if (!local) return cloud;
+    if (!local) return row;
     if (quoteVersion(local) > quoteVersion(row) && quoteHasFrozenHistory(local)) return local;
     const localStored = Array.isArray(local.acceptedVersions) ? local.acceptedVersions.length : 0;
     const cloudStored = Array.isArray(row.acceptedVersions) ? row.acceptedVersions.length : 0;

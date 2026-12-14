@@ -99,17 +99,17 @@ export function pricedView(quote: VersionQuote | null | undefined, selectedOptio
 export function cleanSnapshots(value: unknown): QuoteAcceptanceSnapshot[];
 export function versionsForQuote(quote: VersionQuote | null | undefined): QuoteAcceptanceSnapshot[];
 export function quoteHasFrozenHistory(quote: { acceptedVersions?: unknown } | null | undefined): boolean;
-export function recordAcceptance(
-  quote: VersionQuote,
+export function recordAcceptance<T extends VersionQuote>(
+  quote: T,
   input: {
     typedName?: unknown;
     acceptedAt?: unknown;
     startWithinCancellation?: unknown;
     selectedOptionId?: unknown;
   }
-): VersionQuote | null;
-export function createNextVersion(quote: VersionQuote, now?: Date): VersionQuote | null;
-export function restoreLatestAcceptance(quote: VersionQuote): VersionQuote | null;
+): T | null;
+export function createNextVersion<T extends VersionQuote>(quote: T, now?: Date): T | null;
+export function restoreLatestAcceptance<T extends VersionQuote>(quote: T): T | null;
 export function lockedSaveAllowed(
   existing: VersionQuote | null | undefined,
   incoming: VersionQuote | null | undefined
@@ -130,4 +130,7 @@ export function seenPricesMatch(
     deposit?: unknown;
   } | null | undefined
 ): boolean;
-export function mergeCloudQuotes(localQuotes: unknown, cloudQuotes: unknown): unknown[];
+export function mergeCloudQuotes(
+  localQuotes: readonly VersionQuote[],
+  cloudQuotes: readonly unknown[]
+): VersionQuote[];

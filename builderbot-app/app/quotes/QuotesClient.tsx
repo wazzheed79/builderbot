@@ -951,7 +951,7 @@ export default function QuotesClient() {
     if (!openQuote || !quoteLocked) return;
     const next = createNextVersion(openQuote);
     if (!next) return;
-    saveQuote(next as Quote);
+    saveQuote(next);
     setHistoryVersion(null);
     triggerToast(
       `Version ${next.version} is ready to edit. Send it when the price is right. The customer has to accept it again.`
@@ -1382,7 +1382,7 @@ export default function QuotesClient() {
     sessionStorage.removeItem(HOME_NOTES_KEY);
     if (existing && quoteHasFrozenHistory(existing)) {
       const restored = restoreLatestAcceptance(existing);
-      if (restored) saveQuote(restored as Quote);
+      if (restored) saveQuote(restored);
     }
     for (const id of plan.deleteIds) deleteQuote(id);
     setSelectedCustomerId("");
@@ -1769,7 +1769,7 @@ export default function QuotesClient() {
                     <p className="mt-1">{earlyStartLine(shownHistory.startWithinCancellation)}</p>
                   ) : null}
                   <ul className="mt-2 space-y-1">
-                    {(shownHistory.items as LineItem[]).map((item) => (
+                    {shownHistory.items.map((item) => (
                       <li key={`${shownHistory.version}-${item.id}-${item.description}`}>
                         {item.description} · {item.quantity} {item.unit} · £{money(item.quantity * item.rate)}
                       </li>

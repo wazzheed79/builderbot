@@ -513,9 +513,9 @@ export default function CustomerQuoteClient({
             setDecisionError("This quote cannot be accepted. Drafts and expired quotes stay open.");
             return;
           }
-          saveQuote(signed as Quote);
+          saveQuote(signed);
           captureEvent("quote_accepted", { had_options: offeringChoice });
-          setQuoteOverride(signed as Quote);
+          setQuoteOverride(signed);
           setShowSignModal(false);
           return;
         }
@@ -540,9 +540,9 @@ export default function CustomerQuoteClient({
         setDecisionError("This quote cannot be accepted.");
         return;
       }
-      if (getQuoteById(quoteId)) saveQuote(signed as Quote);
+      if (getQuoteById(quoteId)) saveQuote(signed);
       captureEvent("quote_accepted", { had_options: offeringChoice });
-      setQuoteOverride(signed as Quote);
+      setQuoteOverride(signed);
       setDecisionError(null);
       setShowSignModal(false);
     } catch {

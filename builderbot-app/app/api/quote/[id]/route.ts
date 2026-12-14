@@ -133,8 +133,7 @@ export async function POST(
     if (status === "Accepted" && seenFingerprint) {
       const current = await fetchPublicQuoteByToken(id);
       if (current?.quote) {
-        const quote = current.quote as unknown as Record<string, unknown>;
-        const matches = seenPricesMatch(quote, {
+        const matches = seenPricesMatch(current.quote, {
           selectedOptionId,
           fingerprint: seenFingerprint,
           total: seenTotal,
