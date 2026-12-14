@@ -98,6 +98,10 @@ test("offline keeps the draft local, and a sent quote is not overwritten online"
     "sync"
   );
   assert.equal(
+    cloudSyncPlan({ online: true, signedIn: true, snapshot, existingStatus: "Draft", frozenHistory: true }),
+    "skip"
+  );
+  assert.equal(
     cloudSyncPlan({
       online: true,
       signedIn: true,

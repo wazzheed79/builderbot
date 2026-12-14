@@ -7,6 +7,7 @@ import {
   TYPED_ACCEPTANCE_REQUIRED,
   TYPED_ACCEPTANCE_TOO_LONG,
 } from "@/lib/acceptance-record.mjs";
+import { QUOTE_CHANGED_MESSAGE, seenPricesMatch } from "@/lib/quote-version.mjs";
 
 const OWN_QUOTE_DECISION_ERROR =
   "This is your own quote. Only your customer can accept or decline it, from the link you send them.";
@@ -33,6 +34,11 @@ const DecisionPayloadSchema = z.object({
     .trim()
     .max(1000, "Reason cannot exceed 1000 characters.")
     .optional(),
+  startWithinCancellation: z.boolean().optional(),
+  seenFingerprint: z.string().max(20000).optional(),
+  seenTotal: z.number().finite().optional(),
+  seenVat: z.number().finite().optional(),
+  seenDeposit: z.number().finite().optional(),
 });
 
 // GET: Token-only quote lookup with automatic expiry check & bank details protection
@@ -109,7 +115,8 @@ export async function POST(
       );
     }
 
-    const { status, signatureName, reason, selectedOptionId } = parseResult.data;
+    const { status, signatureName, reason, selectedOptionId, startWithinCancellation, seenFingerprint, seenTotal, seenVat, seenDeposit } =
+      parseResult.data;
 
     // The trade opening their own customer link must not accept or decline it by mistake.
     if (await isQuoteOwner(request, id)) {
@@ -121,11 +128,34 @@ export async function POST(
       return NextResponse.json({ error: TYPED_ACCEPTANCE_REQUIRED }, { status: 422 });
     }
 
+    // The prices on the customer's screen have to match the quote now stored.
+    // The database checks the total again while the row is locked.
+    if (status === "Accepted" && seenFingerprint) {
+      const current = await fetchPublicQuoteByToken(id);
+      if (current?.quote) {
+        const matches = seenPricesMatch(current.quote, {
+          selectedOptionId,
+          fingerprint: seenFingerprint,
+          total: seenTotal,
+          vat: seenVat,
+          deposit: seenDeposit,
+        });
+        if (!matches) {
+          return NextResponse.json({ error: QUOTE_CHANGED_MESSAGE }, { status: 409 });
+        }
+      }
+    }
+
+    const money = status === "Accepted" ? { total: seenTotal, vat: seenVat, deposit: seenDeposit } : {};
     const decisionResult = await submitPublicDecision(id, status, {
       signatureName,
       reason,
       clientIp,
       selectedOptionId,
+      startWithinCancellation,
+      seenTotal: money.total ?? null,
+      seenVat: money.vat ?? null,
+      seenDeposit: money.deposit ?? null,
     });
 
     if (!decisionResult.success) {
@@ -140,6 +170,9 @@ export async function POST(
       status,
       depositCovers: decisionResult.depositCovers ?? null,
       stagePayments: decisionResult.stagePayments ?? [],
+      acceptedAt: decisionResult.acceptedAt ?? null,
+      version: decisionResult.version ?? null,
+      startWithinCancellation: decisionResult.startWithinCancellation ?? startWithinCancellation ?? null,
     });
   } catch (error) {
     console.error("API error in POST /api/quote/[token]:", error);

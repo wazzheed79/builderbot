@@ -16,6 +16,13 @@ import { chargesVat } from "./vat.mjs";
 import { londonDateOf, todayInLondon } from "./london-date.mjs";
 import { cleanRebookDate, cleanRebookMonths } from "./rebook-rules.mjs";
 import { cleanDepositCovers, cleanStagePayments, paymentFieldsFromStored } from "./payment-schedule.mjs";
+import {
+  VERSION_SAVE_BLOCKED,
+  cleanSnapshots,
+  cleanStartWithin,
+  quoteHasFrozenHistory,
+  quoteVersion,
+} from "./quote-version.mjs";
 
 export { roundMoney, recalculateQuoteTotals, validateStatusTransition };
 
@@ -107,6 +114,12 @@ export function mapRowToQuote(row: Record<string, unknown>): Quote {
     selectedOptionId: row.selected_option_id ? String(row.selected_option_id) : undefined,
     acceptedSignatureName: row.accepted_signature_name ? String(row.accepted_signature_name) : undefined,
     acceptedAt: row.accepted_at ? String(row.accepted_at) : undefined,
+    version: quoteVersion({ version: row.version }),
+    acceptedVersions: (() => {
+      const snapshots = cleanSnapshots(row.accepted_versions);
+      return snapshots.length ? snapshots : undefined;
+    })(),
+    startWithinCancellation: cleanStartWithin(row.start_within_cancellation),
     rejectedReason: row.rejected_reason ? String(row.rejected_reason) : undefined,
     rejectedAt: row.rejected_at ? String(row.rejected_at) : undefined,
     createdAt: row.created_at ? londonDateOf(String(row.created_at)) || String(row.created_at).slice(0, 10) : todayInLondon(),
@@ -211,6 +224,10 @@ const OPTIONAL_QUOTE_COLUMNS = [
   // Added by 20261202120000_quote_payment_schedule.sql. Until that runs, quotes save without them.
   "deposit_covers",
   "stage_payments",
+  // Added by 20261214120000_quote_acceptance_versions.sql. Until that runs, a new version stays on this phone.
+  "version",
+  "accepted_versions",
+  "start_within_cancellation",
 ];
 
 /** Column names named in a database error, so a missing new column does not drop the older ones. */
@@ -238,7 +255,15 @@ async function writeQuoteRow(sb: SupabaseClient, row: Record<string, unknown>) {
 
 /** True when the save failed only because an optional column is not in the database yet. */
 export function isMissingOptionalQuoteColumn(message: string): boolean {
-  return /photo|option|sent_at|reminder|deposit_covers|stage_payments|validity_days/i.test(message);
+  return /photo|option|sent_at|reminder|deposit_covers|stage_payments|accepted_versions|start_within_cancellation|column "version"|validity_days/i.test(
+    message
+  );
+}
+
+/** True when the database does not have the acceptance-version columns yet. */
+export function isMissingVersionColumn(message: string): boolean {
+  const text = String(message || "").toLowerCase();
+  return text.includes("accepted_versions") || text.includes("start_within_cancellation") || text.includes('column "version"');
 }
 
 // Background sync helpers (authenticated)
@@ -329,6 +354,9 @@ export async function syncQuoteToCloud(quote: Quote): Promise<CloudSaveResult> {
       status: quote.status,
       accepted_signature_name: quote.acceptedSignatureName || null,
       accepted_at: quote.acceptedAt || null,
+      version: quoteVersion(quote),
+      accepted_versions: cleanSnapshots(quote.acceptedVersions),
+      start_within_cancellation: cleanStartWithin(quote.startWithinCancellation) ?? null,
       rejected_reason: quote.rejectedReason || null,
       rejected_at: quote.rejectedAt || null,
       photos,
@@ -336,11 +364,22 @@ export async function syncQuoteToCloud(quote: Quote): Promise<CloudSaveResult> {
 
     if (serial !== quoteCloudSerial) return { ok: true, id: quote.id };
     let rowId = quote.id;
-    let written = await writeQuoteRow(sb, { ...row, id: rowId });
+    // A new version must keep the frozen acceptance. Dropping those columns and
+    // still saving would replace the prices the customer already agreed.
+    const versioned = quoteVersion(quote) > 1 || quoteHasFrozenHistory(quote);
+    const writeRow = (id: string) =>
+      versioned ? sb.from("quotes").upsert({ ...row, id }) : writeQuoteRow(sb, { ...row, id });
+    let written = await writeRow(rowId);
     if (serial !== quoteCloudSerial) return { ok: true, id: quote.id };
+    if (written.error && versioned && isMissingVersionColumn(written.error.message || "")) {
+      return { ok: false, error: VERSION_SAVE_BLOCKED };
+    }
     if (written.error && isSharedSequentialQuoteId(rowId) && isQuoteIdConflict(written.error)) {
       rowId = newQuoteId();
-      written = await writeQuoteRow(sb, { ...row, id: rowId });
+      written = await writeRow(rowId);
+    }
+    if (written.error && versioned && isMissingVersionColumn(written.error.message || "")) {
+      return { ok: false, error: VERSION_SAVE_BLOCKED };
     }
     if (written.error) return { ok: false, error: plainCloudError(written.error.message || "") };
     return { ok: true, id: rowId };

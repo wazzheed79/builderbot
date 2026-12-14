@@ -20,6 +20,14 @@ import { cloudListsToStore } from "./cloud-hydrate.mjs";
 import { clearWorkingDraft } from "./quote-autosave.mjs";
 import { GUEST_DEMO_STORAGE_KEY } from "./guest-demo.mjs";
 import { paymentFieldsForSave } from "./payment-schedule.mjs";
+import {
+  CANCELLATION_TERMS,
+  cleanSnapshots,
+  cleanStartWithin,
+  lockedSaveAllowed,
+  mergeCloudQuotes,
+  quoteVersion,
+} from "./quote-version.mjs";
 
 export interface Customer {
   id: string;
@@ -63,6 +71,28 @@ export interface QuoteOption {
   changes?: string[];
 }
 
+/** A frozen copy of the quote a customer accepted. */
+export interface QuoteAcceptance {
+  version: number;
+  title: string;
+  notes: string;
+  items: LineItem[];
+  subtotal: number;
+  vatEnabled: boolean;
+  vat: number;
+  total: number;
+  depositPercent: number;
+  deposit: number;
+  depositCovers?: string;
+  stagePayments: StagePayment[];
+  selectedOptionId?: string;
+  selectedOptionLabel?: string;
+  acceptedSignatureName: string;
+  acceptedAt: string;
+  startWithinCancellation?: boolean;
+  quoteCreatedAt?: string;
+}
+
 export interface Quote {
   id: string;
   token: string;
@@ -99,6 +129,12 @@ export interface Quote {
   selectedOptionId?: string;
   acceptedSignatureName?: string;
   acceptedAt?: string;
+  /** Missing on older quotes. Those count as version 1. */
+  version?: number;
+  /** Frozen acceptances. The latest one is what the customer agreed. */
+  acceptedVersions?: QuoteAcceptance[];
+  /** Whether the customer asked for work to start inside the 14-day cancellation period. */
+  startWithinCancellation?: boolean;
   rejectedReason?: string;
   rejectedAt?: string;
   createdAt: string;
@@ -219,7 +255,7 @@ export const SAMPLE_BUSINESS_PROFILE: BusinessProfile = {
   paymentTermsDays: 7,
   quoteValidityDays: 30,
   termsAndConditions:
-    "1. All materials remain property of the contractor until paid in full.\n2. Workmanship guaranteed for 12 months from completion date.\n3. Deposit required before procurement of materials.",
+    `1. All materials remain property of the contractor until paid in full.\n2. Workmanship guaranteed for 12 months from completion date.\n3. Deposit required before procurement of materials.\n4. ${CANCELLATION_TERMS}`,
   logoUrl: "",
 };
 
@@ -807,6 +843,19 @@ export function saveQuote(
     clampValidityDays(quote.validityDays) ?? effectiveValidityDays(null, getBusinessProfile().quoteValidityDays);
 
   if (quote.id) {
+    const existing = current.find((q) => q.id === quote.id);
+    // An accepted quote stays as the customer agreed it. A new version is the way to change it.
+    if (existing && !lockedSaveAllowed(existing, quote)) {
+      return existing;
+    }
+    const version = quote.version !== undefined ? quoteVersion(quote) : quoteVersion(existing);
+    const acceptedVersions =
+      quote.acceptedVersions !== undefined
+        ? cleanSnapshots(quote.acceptedVersions)
+        : cleanSnapshots(existing?.acceptedVersions);
+    const startWithinCancellation = Object.prototype.hasOwnProperty.call(quote, "startWithinCancellation")
+      ? cleanStartWithin(quote.startWithinCancellation)
+      : cleanStartWithin(existing?.startWithinCancellation);
     // Updating existing quote
     saved = {
       ...quote,
@@ -819,7 +868,10 @@ export function saveQuote(
       depositCovers: payment.depositCovers,
       stagePayments: payment.stagePayments.length ? payment.stagePayments : undefined,
       validityDays,
-      createdAt: quote.createdAt || todayInLondon(),
+      version,
+      acceptedVersions: acceptedVersions.length ? acceptedVersions : undefined,
+      startWithinCancellation,
+      createdAt: quote.createdAt || existing?.createdAt || todayInLondon(),
     };
     const updated = current.map((q) => (q.id === quote.id ? saved : q));
     if (typeof window !== "undefined") {
@@ -1154,7 +1206,8 @@ export function hydrateLocalCache(data: {
     localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(lists.customers));
   }
   if (lists.quotes) {
-    localStorage.setItem(QUOTES_KEY, JSON.stringify(lists.quotes));
+    const merged = mergeCloudQuotes(getQuotes(), lists.quotes);
+    localStorage.setItem(QUOTES_KEY, JSON.stringify(merged));
   }
   if (lists.jobs) {
     localStorage.setItem(JOBS_KEY, JSON.stringify(lists.jobs));

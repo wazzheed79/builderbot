@@ -33,6 +33,12 @@ import NumberField from "@/components/NumberField";
 import { useAuth } from "@/components/AuthProvider";
 import { parseUkVatNumber } from "@/lib/vat.mjs";
 import { brand } from "@/lib/brand.mjs";
+import {
+  CANCELLATION_NOT_ADVICE,
+  CANCELLATION_STATEMENT,
+  CANCELLATION_TERMS,
+  EARLY_START_LABEL,
+} from "@/lib/quote-version.mjs";
 
 export default function SettingsPage() {
   const [profile, setProfile] = useState<BusinessProfile>(() => getBusinessProfile());
@@ -671,6 +677,14 @@ export default function SettingsPage() {
               <p className="mt-1.5 text-xs text-slate-500">
                 Used for new quotes. Quotes already sent keep the days they were sent with.
               </p>
+            </div>
+
+            <div className="sm:col-span-3 rounded-xl border border-stone-200 bg-stone-50 p-4 space-y-2">
+              <h3 className="text-sm font-black text-slate-900">14-day cancellation</h3>
+              <p className="text-sm font-semibold text-slate-800">{CANCELLATION_STATEMENT}</p>
+              <p className="text-sm text-slate-700">{EARLY_START_LABEL}</p>
+              <p className="text-sm text-slate-700">{CANCELLATION_TERMS}</p>
+              <p className="text-xs text-slate-500">{CANCELLATION_NOT_ADVICE} Customers see the short note, and can tick the early-start line, when they accept. A new account starts with the same words in the terms below. You can edit those terms.</p>
             </div>
 
             <div className="sm:col-span-3">

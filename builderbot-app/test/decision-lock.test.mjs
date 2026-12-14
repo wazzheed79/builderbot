@@ -4,18 +4,23 @@ import { readFileSync } from "node:fs";
 import { normalizePhoneNumber } from "../lib/share-rules.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const SIG = "submit_public_quote_decision\\(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT\\)";
+const OLD_SIG = "submit_public_quote_decision\\(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT\\)";
+const SIG =
+  "submit_public_quote_decision\\(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, BOOLEAN, NUMERIC, NUMERIC, NUMERIC\\)";
 
 test("the decision function is service-role only, in the schema and the newest migration", () => {
   for (const file of [
     "supabase/schema.sql",
-    "supabase/migrations/20261108120000_lock_decision_function.sql",
+    "supabase/migrations/20261214120000_quote_acceptance_versions.sql",
   ]) {
     const sql = read(file);
     assert.match(sql, new RegExp(`REVOKE ALL ON FUNCTION public\\.${SIG} FROM anon`), file);
     assert.match(sql, new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${SIG} TO service_role;`), file);
     assert.doesNotMatch(sql, new RegExp(`${SIG} TO anon`), file);
   }
+  const earlier = read("supabase/migrations/20261108120000_lock_decision_function.sql");
+  assert.match(earlier, new RegExp(`REVOKE ALL ON FUNCTION public\\.${OLD_SIG} FROM anon`));
+  assert.match(earlier, new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${OLD_SIG} TO service_role;`));
 });
 
 test("a decision locks the quote row so accept and reject cannot overwrite each other", () => {

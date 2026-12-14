@@ -40,6 +40,7 @@ import {
   templateFromQuote,
   recalculateQuoteTotals,
   DEFAULT_BUSINESS_PROFILE,
+  type Quote,
   type QuoteOption,
 } from "@/lib/storage";
 import { useBusinessProfile, useClientReady, useCustomerList, useInvoiceList, useQuoteList, useSavedQuoteTemplates } from "@/lib/live-store";
@@ -74,7 +75,6 @@ import {
 } from "@/lib/share";
 import { deleteCloudQuote, getAuthHeaders, syncQuoteToCloud } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
-import type { Quote } from "@/lib/storage";
 import { loadPriceList, rememberLinePrice } from "@/lib/price-memory";
 import { pricingMemoryForQuote } from "@/lib/price-memory.mjs";
 import { buildChoiceOptions } from "@/lib/quote-options.mjs";
@@ -112,6 +112,18 @@ import { useTodayIso } from "@/components/invoices/useTodayIso";
 import { tierPriceCaption, vatPresentation } from "@/lib/vat.mjs";
 import { buildPaymentSchedule, DEPOSIT_COVERS_MAX, MAX_STAGE_PAYMENTS } from "@/lib/payment-schedule.mjs";
 import type { StagePayment } from "@/lib/storage";
+import {
+  LOCKED_QUOTE_MESSAGE,
+  acceptanceLine,
+  acceptanceLineForQuote,
+  createNextVersion,
+  earlyStartLine,
+  isQuoteLocked,
+  quoteHasFrozenHistory,
+  quoteVersion,
+  restoreLatestAcceptance,
+  versionsForQuote,
+} from "@/lib/quote-version.mjs";
 
 type StageRow = StagePayment & { key: string };
 
@@ -234,6 +246,7 @@ export default function QuotesClient() {
   const [homeNotesApplied, setHomeNotesApplied] = useState(false);
   const [fromHome, setFromHome] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [historyVersion, setHistoryVersion] = useState<number | null>(null);
 
   // Line items
   const [items, setItems] = useState<LineItem[]>([]);
@@ -394,6 +407,7 @@ export default function QuotesClient() {
         signedIn: Boolean(userRef.current),
         snapshot: current,
         existingStatus: existing?.status,
+        frozenHistory: Boolean(existing && quoteHasFrozenHistory(existing)),
       });
       if (plan === "wait") {
         cloudPending.current = true;
@@ -456,7 +470,7 @@ export default function QuotesClient() {
       if (!cloudPending.current || recoveryOffer || !userRef.current) return;
       const snapshot = draftRef.current;
       const existing = snapshot.activeQuoteId ? getQuoteById(snapshot.activeQuoteId) : undefined;
-      if (cloudSyncPlan({ online: true, signedIn: true, snapshot, existingStatus: existing?.status }) !== "sync") {
+      if (cloudSyncPlan({ online: true, signedIn: true, snapshot, existingStatus: existing?.status, frozenHistory: Boolean(existing && quoteHasFrozenHistory(existing)) }) !== "sync") {
         return;
       }
       const withId = ensureCloudIdentity(snapshot);
@@ -495,6 +509,7 @@ export default function QuotesClient() {
       signedIn: true,
       snapshot,
       existingStatus: existing?.status,
+      frozenHistory: Boolean(existing && quoteHasFrozenHistory(existing)),
     });
     if (plan === "wait") cloudPending.current = true;
     if (plan !== "sync") return;
@@ -925,6 +940,23 @@ export default function QuotesClient() {
   };
 
   const openQuote = activeQuoteId ? savedQuotes.find((quote) => quote.id === activeQuoteId) : undefined;
+  const quoteLocked = Boolean(openQuote && isQuoteLocked(openQuote));
+  const acceptedHistory = openQuote ? versionsForQuote(openQuote) : [];
+  const earlierVersions = acceptedHistory.filter(
+    (snap) => !(quoteLocked && snap.version === quoteVersion(openQuote))
+  );
+  const shownHistory = earlierVersions.find((snap) => snap.version === historyVersion) || null;
+
+  const handleNewVersion = () => {
+    if (!openQuote || !quoteLocked) return;
+    const next = createNextVersion(openQuote);
+    if (!next) return;
+    saveQuote(next);
+    setHistoryVersion(null);
+    triggerToast(
+      `Version ${next.version} is ready to edit. Send it when the price is right. The customer has to accept it again.`
+    );
+  };
   const quoteInvoice = openQuote ? invoices.find((invoice) => invoice.quoteId === openQuote.id) : undefined;
 
   const handleCreateInvoice = () => {
@@ -1037,6 +1069,10 @@ export default function QuotesClient() {
     if (customerId && customerId !== draft.selectedCustomerId) setSelectedCustomerId(customerId);
 
     const existing = draft.activeQuoteId ? getQuoteById(draft.activeQuoteId) : undefined;
+    if (existing && isQuoteLocked(existing)) {
+      setShareNotice(LOCKED_QUOTE_MESSAGE);
+      return null;
+    }
     const created = !existing;
     const firstSend = status === "Sent" && existing?.status !== "Sent";
     const retireAutosaveId = autosaveRowToRetire(draft.cloudDraftId, draft.activeQuoteId);
@@ -1068,6 +1104,10 @@ export default function QuotesClient() {
       depositCovers: draft.depositCovers,
       stagePayments: draft.stagePayments,
       validityDays: clampValidityDays(draft.validityDays) ?? undefined,
+      version: existing?.version ?? 1,
+      acceptedVersions: existing?.acceptedVersions,
+      startWithinCancellation: existing?.startWithinCancellation,
+      createdAt: existing?.createdAt,
       status,
     });
     if (created) captureEvent("quote_created", { ai_used: isAiDraft && !estimateOnly });
@@ -1285,6 +1325,7 @@ export default function QuotesClient() {
         signedIn: true,
         snapshot: draft,
         existingStatus: existing?.status,
+        frozenHistory: Boolean(existing && quoteHasFrozenHistory(existing)),
       });
       if (plan === "sync") {
         const withId = ensureCloudIdentity(draft);
@@ -1307,6 +1348,7 @@ export default function QuotesClient() {
       activeQuoteId: activeId,
       activeStatus: existing?.status || "",
       cloudDraftId: snapshot.cloudDraftId || cloudIdentity.current.id,
+      hasFrozenHistory: Boolean(existing && quoteHasFrozenHistory(existing)),
     });
     ignoreAutosave.current = true;
     cloudPending.current = false;
@@ -1338,6 +1380,10 @@ export default function QuotesClient() {
     baselineRef.current = draftFingerprint(blank);
     clearWorkingDraft(window.localStorage);
     sessionStorage.removeItem(HOME_NOTES_KEY);
+    if (existing && quoteHasFrozenHistory(existing)) {
+      const restored = restoreLatestAcceptance(existing);
+      if (restored) saveQuote(restored);
+    }
     for (const id of plan.deleteIds) deleteQuote(id);
     setSelectedCustomerId("");
     setClientName("");
@@ -1662,7 +1708,85 @@ export default function QuotesClient() {
         </div>
       ) : null}
 
+      {openQuote && (quoteLocked || earlierVersions.length > 0) ? (
+        <div
+          data-quote-locked={quoteLocked ? "true" : "false"}
+          className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-3"
+        >
+          {quoteLocked ? (
+            <>
+              <p className="text-base font-black text-emerald-950">{acceptanceLineForQuote(openQuote)}</p>
+              {earlyStartLine(openQuote.startWithinCancellation) ? (
+                <p className="text-sm font-semibold text-emerald-900">{earlyStartLine(openQuote.startWithinCancellation)}</p>
+              ) : null}
+              <p className="text-sm leading-relaxed text-emerald-950">{LOCKED_QUOTE_MESSAGE}</p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={handleNewVersion}
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-slate-900 px-4 text-base font-bold text-white sm:w-auto"
+                >
+                  Create a new version
+                </button>
+                {canCreateInvoiceFromQuote(openQuote.status) ? (
+                  <button
+                    type="button"
+                    onClick={handleCreateInvoice}
+                    className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-emerald-300 bg-white px-4 text-base font-bold text-emerald-950 sm:w-auto"
+                  >
+                    {quoteInvoice ? `Open invoice ${quoteInvoice.number}` : "Create invoice"}
+                  </button>
+                ) : null}
+              </div>
+            </>
+          ) : (
+            <p className="text-sm font-semibold text-emerald-950">
+              Version {quoteVersion(openQuote)} is not accepted yet. The customer has to accept it before it is agreed.
+            </p>
+          )}
+          {earlierVersions.length > 0 ? (
+            <div className="space-y-2">
+              <h2 className="text-sm font-black text-emerald-950">Earlier versions</h2>
+              {earlierVersions.map((snap) => (
+                <button
+                  key={snap.version}
+                  type="button"
+                  onClick={() => setHistoryVersion((current) => (current === snap.version ? null : snap.version))}
+                  aria-expanded={historyVersion === snap.version}
+                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-white px-3 text-left text-sm font-semibold text-slate-800"
+                >
+                  <span>
+                    Version {snap.version}: {acceptanceLine(snap)}
+                    {snap.selectedOptionLabel ? ` · ${snap.selectedOptionLabel}` : ""}
+                  </span>
+                  <span className="shrink-0 tabular-nums">£{money(snap.total)}</span>
+                </button>
+              ))}
+              {shownHistory ? (
+                <div data-version-preview className="rounded-xl border border-emerald-200 bg-white p-3 text-sm text-slate-800">
+                  <p className="font-bold">{acceptanceLine(shownHistory)}</p>
+                  {earlyStartLine(shownHistory.startWithinCancellation) ? (
+                    <p className="mt-1">{earlyStartLine(shownHistory.startWithinCancellation)}</p>
+                  ) : null}
+                  <ul className="mt-2 space-y-1">
+                    {shownHistory.items.map((item) => (
+                      <li key={`${shownHistory.version}-${item.id}-${item.description}`}>
+                        {item.description} · {item.quantity} {item.unit} · £{money(item.quantity * item.rate)}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 font-bold">
+                    VAT £{money(shownHistory.vat)} · Deposit £{money(shownHistory.deposit)} · Total £{money(shownHistory.total)}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* 1. Quick Quote Templates Selector Bar */}
+      {!quoteLocked ? (
       <QuoteTemplatesBar
         onSelectTemplate={handleSelectTemplate}
         savedTemplates={savedTemplates.map((template) => ({
@@ -1676,8 +1800,9 @@ export default function QuotesClient() {
         }))}
         onDeleteSaved={deleteQuoteTemplate}
       />
+      ) : null}
 
-      <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start min-w-0">
+      <fieldset disabled={quoteLocked} className="mt-6 grid min-w-0 grid-cols-1 items-start gap-8 border-0 p-0 disabled:opacity-70 lg:grid-cols-12">
         {/* Left Column: Input, Voice & Editor (7 cols) */}
         <div className="lg:col-span-7 space-y-6 min-w-0">
           {/* Real Customer Selector Bar */}
@@ -2221,7 +2346,7 @@ export default function QuotesClient() {
             </div>
           </div>
         </div>
-      </div>
+      </fieldset>
 
       {savedQuotes.length > 0 ? (
         <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-4" aria-labelledby="saved-quotes-heading">
@@ -2236,6 +2361,12 @@ export default function QuotesClient() {
                 <p className="text-sm text-stone-600">
                   {quote.clientName || "No customer"} · {quote.status} · £{money(quote.total)}
                 </p>
+                {acceptanceLineForQuote(quote) ? (
+                  <p className="mt-1 text-sm font-semibold text-emerald-800">{acceptanceLineForQuote(quote)}</p>
+                ) : null}
+                {earlyStartLine(quote.startWithinCancellation) ? (
+                  <p className="text-sm text-stone-700">{earlyStartLine(quote.startWithinCancellation)}</p>
+                ) : null}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <Link
                     href={`/quotes?quote=${quote.id}`}
@@ -2243,7 +2374,7 @@ export default function QuotesClient() {
                   >
                     Open
                   </Link>
-                  {quote.status === "Draft" ? (
+                  {quote.status === "Draft" && !quoteHasFrozenHistory(quote) ? (
                     <DeleteDraftQuote
                       id={quote.id}
                       name={quote.title}
@@ -2322,6 +2453,16 @@ export default function QuotesClient() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            {quoteLocked ? (
+              <button
+                type="button"
+                onClick={handleNewVersion}
+                className="inline-flex h-11 items-center rounded-xl bg-white px-3 text-xs font-extrabold text-slate-900"
+              >
+                New version
+              </button>
+            ) : (
+            <>
             <button
               type="button"
               onClick={saveAndIssue}
@@ -2342,6 +2483,8 @@ export default function QuotesClient() {
               <Share2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span>Send</span>
             </button>
+            </>
+            )}
 
             <button
               type="button"

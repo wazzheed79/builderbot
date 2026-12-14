@@ -90,6 +90,9 @@ function quoteFromPublicPayload(payload: PublicPayload): {
     selected_option_id: raw.selectedOptionId,
     accepted_signature_name: raw.acceptedSignatureName,
     accepted_at: raw.acceptedAt,
+    version: raw.version,
+    accepted_versions: raw.acceptedVersions,
+    start_within_cancellation: raw.startWithinCancellation,
     rejected_reason: raw.rejectedReason,
     rejected_at: raw.rejectedAt,
     created_at: raw.createdAt,
@@ -341,11 +344,41 @@ export async function fetchPublicInvoiceByToken(token: string): Promise<{
   }
 }
 
+function decisionUsesOldSignature(message: string): boolean {
+  const text = message.toLowerCase();
+  return (
+    text.includes("p_start_within_cancellation") ||
+    text.includes("p_seen_total") ||
+    text.includes("p_seen_vat") ||
+    text.includes("p_seen_deposit") ||
+    text.includes("schema cache") ||
+    text.includes("pgrst202") ||
+    text.includes("could not find the function")
+  );
+}
+
 export async function submitPublicDecision(
   token: string,
   decision: "Accepted" | "Rejected",
-  metadata: { signatureName?: string; reason?: string; clientIp?: string; selectedOptionId?: string }
-): Promise<{ success: boolean; error?: string; depositCovers?: string; stagePayments?: unknown[] }> {
+  metadata: {
+    signatureName?: string;
+    reason?: string;
+    clientIp?: string;
+    selectedOptionId?: string;
+    startWithinCancellation?: boolean;
+    seenTotal?: number | null;
+    seenVat?: number | null;
+    seenDeposit?: number | null;
+  }
+): Promise<{
+  success: boolean;
+  error?: string;
+  depositCovers?: string;
+  stagePayments?: unknown[];
+  acceptedAt?: string;
+  version?: number;
+  startWithinCancellation?: boolean;
+}> {
   // The SQL function is service-role only, so this never uses the anon client.
   const sb = getServiceRoleSupabase();
   if (!sb) {
@@ -356,14 +389,29 @@ export async function submitPublicDecision(
   }
 
   try {
-    const { data, error } = await sb.rpc("submit_public_quote_decision", {
+    const baseArgs = {
       lookup_token: token,
       new_decision: decision,
       p_signature_name: metadata.signatureName || null,
       p_decline_reason: metadata.reason || null,
       p_client_ip: metadata.clientIp || null,
       p_selected_option: metadata.selectedOptionId || null,
-    });
+    };
+    const extendedArgs = {
+      ...baseArgs,
+      p_start_within_cancellation: metadata.startWithinCancellation === true,
+      p_seen_total: metadata.seenTotal ?? null,
+      p_seen_vat: metadata.seenVat ?? null,
+      p_seen_deposit: metadata.seenDeposit ?? null,
+    };
+    let { data, error } = await sb.rpc("submit_public_quote_decision", extendedArgs);
+    // Until the version migration has been run, the database function has no
+    // place for the cancellation tick. Accepting still saves the name and the total.
+    if (error && decisionUsesOldSignature(error.message || "")) {
+      const again = await sb.rpc("submit_public_quote_decision", baseArgs);
+      data = again.data;
+      error = again.error;
+    }
     if (error) {
       return { success: false, error: "Quote not found." };
     }
@@ -372,6 +420,9 @@ export async function submitPublicDecision(
       error?: string;
       depositCovers?: string | null;
       stagePayments?: unknown;
+      acceptedAt?: string | null;
+      version?: number | null;
+      startWithinCancellation?: boolean | null;
     };
     if (!row.success) {
       return { success: false, error: row.error || "Quotation cannot be modified." };
@@ -380,6 +431,10 @@ export async function submitPublicDecision(
       success: true,
       depositCovers: row.depositCovers ? String(row.depositCovers) : undefined,
       stagePayments: Array.isArray(row.stagePayments) ? row.stagePayments : [],
+      acceptedAt: row.acceptedAt ? String(row.acceptedAt) : undefined,
+      version: typeof row.version === "number" ? row.version : undefined,
+      startWithinCancellation:
+        row.startWithinCancellation === true ? true : row.startWithinCancellation === false ? false : undefined,
     };
   } catch (err) {
     console.error("Error in submitPublicDecision:", err);

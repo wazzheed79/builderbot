@@ -43,6 +43,16 @@ import PaymentSchedule from "@/components/quotes/PaymentSchedule";
 import { tierPriceCaption, vatPresentation } from "@/lib/vat.mjs";
 import { depositToBookText } from "@/lib/payment-schedule.mjs";
 import {
+  CANCELLATION_NOT_ADVICE,
+  CANCELLATION_STATEMENT,
+  EARLY_START_LABEL,
+  acceptanceFingerprint,
+  acceptanceLineForQuote,
+  earlyStartLine,
+  recordAcceptance,
+  seenMoney,
+} from "@/lib/quote-version.mjs";
+import {
   useBusinessProfile,
   useClientReady,
   useQuoteList,
@@ -55,21 +65,6 @@ function viewStatus(quote: Quote | undefined, remoteExpired: boolean) {
   if (quote.status === "Rejected") return "rejected" as const;
   if (quote.status === "Expired" || remoteExpired) return "expired" as const;
   return "pending" as const;
-}
-
-function withChosenOption(quote: Quote, optionId?: string): Quote {
-  if (!optionId) return quote;
-  const option = (quote.options || []).find((item) => item.id === optionId);
-  if (!option) return quote;
-  return {
-    ...quote,
-    items: option.items,
-    subtotal: option.subtotal,
-    vat: option.vat,
-    total: option.total,
-    deposit: option.deposit,
-    selectedOptionId: option.id,
-  };
 }
 
 const TERMS_ERROR = "Tick the box to agree to the terms.";
@@ -272,6 +267,7 @@ export default function CustomerQuoteClient({
   const [remoteExpired, setRemoteExpired] = useState(false);
   const [signatureName, setSignatureName] = useState("");
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [startWithinCancellation, setStartWithinCancellation] = useState(false);
   const [showSignModal, setShowSignModal] = useState(false);
   const [showDeclineModal, setShowDeclineModal] = useState(false);
   const [declineReason, setDeclineReason] = useState("");
@@ -493,6 +489,7 @@ export default function CustomerQuoteClient({
     setDecisionPending(true);
 
     try {
+      const money = seenMoney(loadedQuote, chosenOption?.id);
       const res = await fetch(`/api/quote/${quoteId}`, {
         method: "POST",
         headers: await getAuthHeaders(),
@@ -500,6 +497,11 @@ export default function CustomerQuoteClient({
           status: "Accepted",
           signatureName: trimmedName,
           selectedOptionId: chosenOption?.id,
+          startWithinCancellation,
+          seenFingerprint: acceptanceFingerprint(loadedQuote, chosenOption?.id),
+          seenTotal: money.total,
+          seenVat: money.vat,
+          seenDeposit: money.deposit,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -507,19 +509,17 @@ export default function CustomerQuoteClient({
         const message = data.error || "This quote cannot be accepted.";
         const localQuote = getQuoteById(quoteId);
         if (quoteMissingOnline(res.status, message) && localQuote) {
-          const signed = withChosenOption(
-            {
-              ...localQuote,
-              status: "Accepted",
-              acceptedSignatureName: trimmedName,
-              acceptedAt: new Date().toISOString(),
-            },
-            chosenOption?.id
-          );
-          if (!rememberLocalDecision(signed)) {
+          const signed = recordAcceptance(localQuote, {
+            typedName: trimmedName,
+            acceptedAt: new Date().toISOString(),
+            startWithinCancellation,
+            selectedOptionId: chosenOption?.id,
+          });
+          if (!signed) {
             setDecisionError("This quote cannot be accepted. Drafts and expired quotes stay open.");
             return;
           }
+          saveQuote(signed);
           captureEvent("quote_accepted", { had_options: offeringChoice });
           setQuoteOverride(signed);
           setShowSignModal(false);
@@ -529,16 +529,24 @@ export default function CustomerQuoteClient({
         return;
       }
 
-      const signed = withChosenOption(
+      const signed = recordAcceptance(
         {
           ...loadedQuote,
-          status: "Accepted",
-          acceptedSignatureName: trimmedName,
-          acceptedAt: new Date().toISOString(),
+          ...(typeof data.version === "number" ? { version: data.version } : {}),
         },
-        chosenOption?.id
+        {
+          typedName: trimmedName,
+          acceptedAt: typeof data.acceptedAt === "string" && data.acceptedAt ? data.acceptedAt : new Date().toISOString(),
+          startWithinCancellation:
+            typeof data.startWithinCancellation === "boolean" ? data.startWithinCancellation : startWithinCancellation,
+          selectedOptionId: chosenOption?.id,
+        }
       );
-      rememberLocalDecision(signed);
+      if (!signed) {
+        setDecisionError("This quote cannot be accepted.");
+        return;
+      }
+      if (getQuoteById(quoteId)) saveQuote(signed);
       captureEvent("quote_accepted", { had_options: offeringChoice });
       setQuoteOverride(signed);
       setDecisionError(null);
@@ -637,7 +645,7 @@ export default function CustomerQuoteClient({
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span className="text-xs bg-emerald-700/80 px-3 py-1 rounded-lg font-semibold">
-                    Typed acceptance: {loadedQuote.acceptedSignatureName || signatureName}
+                    {acceptanceLineForQuote(loadedQuote) || `Typed acceptance: ${loadedQuote.acceptedSignatureName || signatureName}`}
                   </span>
                   <span className="text-xs bg-emerald-700/80 px-3 py-1 rounded-lg font-semibold">
                     {bookingLine}
@@ -752,6 +760,16 @@ export default function CustomerQuoteClient({
                 <p className="text-xs sm:text-sm text-stone-500 mt-1">
                   Quotation Ref: {loadedQuote.id}
                 </p>
+                {acceptanceLineForQuote(loadedQuote) ? (
+                  <p data-acceptance-line className="mt-2 text-sm font-bold text-emerald-800">
+                    {acceptanceLineForQuote(loadedQuote)}
+                  </p>
+                ) : null}
+                {earlyStartLine(loadedQuote.startWithinCancellation) ? (
+                  <p className="mt-1 text-xs font-semibold text-stone-700">
+                    {earlyStartLine(loadedQuote.startWithinCancellation)}
+                  </p>
+                ) : null}
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {activeProfile.accreditations && activeProfile.accreditations.length > 0 ? (
                     activeProfile.accreditations.map((acc, i) => {
@@ -1105,7 +1123,10 @@ export default function CustomerQuoteClient({
                 <div className="w-full bg-emerald-50 border border-emerald-200 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-emerald-800 font-semibold">
                   <span className="flex items-center gap-2">
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                    <span>Accepted by {loadedQuote.acceptedSignatureName || signatureName}.</span>
+                    <span>
+                      {acceptanceLineForQuote(loadedQuote) ||
+                        `Accepted by ${loadedQuote.acceptedSignatureName || signatureName}.`}
+                    </span>
                   </span>
                   <button
                     type="button"
@@ -1281,6 +1302,23 @@ export default function CustomerQuoteClient({
                   placeholder="e.g. Sarah Jenkins"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base focus:outline-none focus:ring-2 focus:ring-emerald-600 font-semibold"
                 />
+              </div>
+
+              <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 space-y-2">
+                <p data-cancellation-statement className="text-sm font-semibold text-slate-800 leading-relaxed">
+                  {CANCELLATION_STATEMENT}
+                </p>
+                <p className="text-xs text-slate-500">{CANCELLATION_NOT_ADVICE}</p>
+                <label htmlFor="acceptance-early-start" className="flex min-h-11 cursor-pointer items-start gap-2.5 text-xs text-slate-700 select-none">
+                  <input
+                    id="acceptance-early-start"
+                    type="checkbox"
+                    checked={startWithinCancellation}
+                    onChange={(e) => setStartWithinCancellation(e.target.checked)}
+                    className="mt-0.5 h-5 w-5 shrink-0 rounded text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span>{EARLY_START_LABEL}</span>
+                </label>
               </div>
 
               <div>

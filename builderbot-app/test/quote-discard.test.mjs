@@ -34,6 +34,14 @@ test("discard deletes a draft and leaves a sent quote in the list", () => {
 
   const unsaved = discardQuotePlan({ cloudDraftId: "draft-only" });
   assert.deepEqual(unsaved.deleteIds, ["draft-only"]);
+
+  const newVersion = discardQuotePlan({
+    activeQuoteId: "BB-2001",
+    activeStatus: "Draft",
+    hasFrozenHistory: true,
+  });
+  assert.deepEqual(newVersion.deleteIds, []);
+  assert.equal(newVersion.keepsAcceptedHistory, true);
 });
 
 test("discarding the working copy means sign-in does not offer it again", () => {
