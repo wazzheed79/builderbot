@@ -24,6 +24,7 @@ import {
   ListPlus,
   Trash2,
   MessageSquare,
+  Loader2,
 } from "lucide-react";
 import {
   LineItem,
@@ -1546,8 +1547,12 @@ export default function QuotesClient() {
               disabled={isExpanding || !notesInput.trim()}
               className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 text-sm font-bold text-amber-950 transition hover:bg-amber-100 disabled:opacity-50 sm:w-auto"
             >
-              <Sparkles className="h-4 w-4 text-amber-700" />
-              <span>{isExpanding ? "Polishing..." : "Expand to professional scope"}</span>
+              {isExpanding ? (
+                <Loader2 className="h-4 w-4 animate-spin text-amber-700" aria-hidden="true" />
+              ) : (
+                <Sparkles className="h-4 w-4 text-amber-700" aria-hidden="true" />
+              )}
+              <span>{isExpanding ? "Writing the scope…" : "Expand to professional scope"}</span>
             </button>
             <button
               type="button"
@@ -1572,11 +1577,32 @@ export default function QuotesClient() {
               disabled={isGenerating || !notesInput.trim()}
               className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-clay-700 px-4 py-2 text-base font-bold text-white shadow-md transition hover:bg-clay-800 active:scale-[0.98] disabled:opacity-50 sm:w-auto"
             >
-              <Sparkles className="w-4 h-4" />
+              {isGenerating ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+              )}
               <span>{isGenerating ? "Building your quote…" : "Build the quote"}</span>
             </button>
           </div>
         </div>
+        {(isGenerating || isExpanding) && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-3 flex items-start gap-3 rounded-xl border border-clay-200 bg-white px-3 py-3 text-sm text-ink"
+          >
+            <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-clay-700" aria-hidden="true" />
+            <div>
+              <p className="font-bold">{isGenerating ? "Writing your new quote…" : "Writing the scope of work…"}</p>
+              <p className="mt-0.5 text-stone-600">
+                {isGenerating
+                  ? "This can take up to a minute. The lines below change when it is ready."
+                  : "This can take a few seconds. The scope box changes when it is ready."}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="mt-4">

@@ -8,6 +8,7 @@ import VanWalkthroughModal from "@/components/VanWalkthroughModal";
 import {
   Wrench,
   ArrowRight,
+  Check,
   CheckCircle2,
   Smartphone,
   ShieldCheck,
@@ -290,12 +291,14 @@ export default function Home() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-emerald-900">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white font-bold text-[10px]">✓</span>
-                    <span className="font-semibold">Ready to send directly via WhatsApp</span>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-emerald-900">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                      <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
+                    </span>
+                    <span className="font-semibold">Ready to send on WhatsApp</span>
                   </div>
-                  <span className="font-bold text-emerald-800 uppercase tracking-wider text-[10px] bg-emerald-100/80 px-2 py-0.5 rounded">They type their name</span>
+                  <span className="shrink-0 rounded bg-emerald-100/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">They type their name</span>
                 </div>
 
                 <p className="text-xs leading-relaxed text-stone-600">

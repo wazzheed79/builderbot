@@ -737,8 +737,8 @@ export default function DayRateClient() {
       </aside>
 
       <div
-        className={`fixed inset-x-0 z-40 border-t border-white/10 bg-ink px-4 py-3 shadow-lg lg:hidden ${
-          signedIn ? "bottom-20" : "bottom-0"
+        className={`fixed inset-x-0 z-40 border-t border-white/10 bg-ink px-4 pt-3 shadow-lg lg:hidden ${
+          signedIn ? "above-tab-bar pb-3" : "bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         }`}
       >
         <div className="mx-auto flex max-w-3xl items-center gap-3">
