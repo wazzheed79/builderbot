@@ -31,6 +31,11 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ### Changed
 
+- The customer quote, its printout, and the accept box say “Pay £204.00 to book (20% of total incl. VAT)” when VAT is charged, or “Pay £204.00 to book (20% of total)” when it is not. On the quote editor the row next to Charge 20% VAT is labelled “To book the job”, and it says the percent is of the total, not the VAT rate. The pounds are unchanged. No database migration.
+- When a quote or invoice does not charge VAT, the customer sees one total and “No VAT charged (not VAT registered)”. Those pages do not say “excluding VAT” or “ex VAT”. A VAT registered quote still shows Subtotal (ex VAT), VAT (20%), Total inc VAT, and “Prices are excluding VAT.” If the business is registered but this document does not charge VAT, it says “No VAT charged.” and does not say they are unregistered. No database migration.
+- The main home page button says “Try free, sign up to send”. The Demo Mode link in the top menu is removed. The try-it page at `/try` is unchanged.
+- The public price is one sentence: “The first 100 users get 12 months free, even after beta ends. After that it's £9.99/month or £99/year.” It replaces “free while it’s in beta” and “the first 100 keep it free for 12 months” on the site. Card payments stay switched off.
+
 - On a phone, the customer quote shows the job and the total at the top of the paperwork, in large type, with how many days the price is valid. The lines stay underneath, and the total at the bottom of the quote is still there. When the quote offers Standard, Better, and Premium, that top price is the one already chosen, or “from” the lowest price until one is chosen. Accept stays the green button. Share on WhatsApp, Print / Save PDF, Ask Question / Request Changes, and Decline are outline buttons and still do the same thing. The typed-name acceptance box is unchanged. No database migration.
 
 - Send invoice now sends. On an invoice, Send invoice on WhatsApp opens WhatsApp with the invoice link and the amount owed, and marks a draft as sent. Before, Send invoice only changed the status on the phone and nothing reached the customer. The separate Share on WhatsApp button is gone. Once sent, the button says Send again on WhatsApp. PostHog counts `invoice_sent_whatsapp`, only after Accept.

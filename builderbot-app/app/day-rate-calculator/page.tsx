@@ -117,9 +117,9 @@ export default function DayRateCalculatorPage() {
         </p>
         <p className="mt-4">
           <Link href="/try" className="font-bold text-clay-700 underline">
-            Try a quote free
-          </Link>{" "}
-          · no sign-up, nothing sent.
+            Try free, sign up to send
+          </Link>
+          . Nothing is sent until you have an account.
         </p>
       </section>
     </div>

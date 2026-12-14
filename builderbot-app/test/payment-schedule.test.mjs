@@ -7,6 +7,7 @@ import {
   buildPaymentSchedule,
   clampPercent,
   cleanDepositCovers,
+  depositToBookText,
   cleanStagePayments,
   fitStages,
   paymentFieldsForSave,
@@ -117,7 +118,7 @@ test("no stages keeps today's deposit wording, and a covers line is optional", (
   assert.deepEqual(
     paymentScheduleLines(plain).map((line) => line.text),
     [
-      "20% deposit (£100.00) required upon quote acceptance.",
+      "Pay £100.00 to book (20% of total)",
       "Remaining balance due upon completion of works.",
     ]
   );
@@ -127,6 +128,22 @@ test("no stages keeps today's deposit wording, and a covers line is optional", (
   );
   assert.equal(withCovers[1].text, "Covers: Materials");
   assert.equal(withCovers[2].text, "Remaining balance due upon completion of works.");
+});
+
+test("the booking line says the deposit is a share of the total, and names VAT only when VAT is charged", () => {
+  const schedule = buildPaymentSchedule({ total: 1020, depositPercent: 20 });
+  assert.equal(depositToBookText(204, 20, true), "Pay £204.00 to book (20% of total incl. VAT)");
+  assert.equal(depositToBookText(204, 20, false), "Pay £204.00 to book (20% of total)");
+  assert.equal(
+    paymentScheduleLines(schedule, { vatCharged: true })[0].text,
+    "Pay £204.00 to book (20% of total incl. VAT)"
+  );
+  assert.equal(paymentScheduleLines(buildPaymentSchedule({ total: 500, depositPercent: 0 }))[0].text, "Nothing to pay to book");
+  const withVat = renderToStaticMarkup(
+    createElement(PaymentScheduleView, { total: 1020, depositPercent: 20, vatCharged: true })
+  );
+  assert.match(withVat, /Pay £204\.00 to book \(20% of total incl\. VAT\)/);
+  assert.doesNotMatch(withVat, /20% deposit/);
 });
 
 test("a full schedule names the deposit, what it covers, each stage, and the balance", () => {
@@ -139,7 +156,7 @@ test("a full schedule names the deposit, what it covers, each stage, and the bal
     })
   ).map((line) => line.text);
   assert.deepEqual(lines, [
-    "Deposit £200.00 (20%) due on acceptance",
+    "Pay £200.00 to book (20% of total)",
     "Covers: Materials and first-week labour",
     "First fix: £300.00 (30%), When first fix is complete",
     "Balance £500.00 (50%) due on completion",
@@ -226,7 +243,7 @@ test("the customer page renders the schedule for the chosen price", () => {
     })
   );
   assert.match(html, /data-payment-schedule="document"/);
-  assert.match(html, /Deposit £260\.00 \(20%\) due on acceptance/);
+  assert.match(html, /Pay £260\.00 to book \(20% of total\)/);
   assert.match(html, /Covers: Materials and first-week labour/);
   assert.match(html, /First fix: £390\.00 \(30%\), When first fix is complete/);
   assert.match(html, /Balance £650\.00 \(50%\) due on completion/);
@@ -235,7 +252,7 @@ test("the customer page renders the schedule for the chosen price", () => {
     createElement(PaymentScheduleView, { total: 400, depositPercent: 25, variant: "document" })
   );
   assert.match(plain, /Payment &amp; Deposit Terms:/);
-  assert.match(plain, /25% deposit \(£100\.00\) required upon quote acceptance\./);
+  assert.match(plain, /Pay £100\.00 to book \(25% of total\)/);
   assert.match(plain, /Remaining balance due upon completion of works\./);
   assert.doesNotMatch(plain, /Payment schedule/);
   assert.doesNotMatch(plain, /Covers:/);
@@ -243,6 +260,9 @@ test("the customer page renders the schedule for the chosen price", () => {
 
 test("the quote editor, settings, and customer page use the schedule", () => {
   const editor = read("app/quotes/QuotesClient.tsx");
+  assert.match(editor, /To book the job/);
+  assert.match(editor, /It is not the VAT rate/);
+  assert.doesNotMatch(editor, /Deposit on Signing/);
   assert.match(editor, /id="deposit-covers"/);
   assert.match(editor, /Materials and first-week labour/);
   assert.match(editor, /Add a stage payment/);

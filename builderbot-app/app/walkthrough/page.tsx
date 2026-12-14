@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import VanWalkthrough from "@/components/VanWalkthrough";
+import { brand } from "@/lib/brand.mjs";
 import { absoluteCanonicalUrl } from "@/lib/site-urls.mjs";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
@@ -35,7 +36,7 @@ export default function WalkthroughPage() {
             href="/try"
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-clay-700 px-4 text-sm font-bold text-white shadow-sm hover:bg-clay-800"
           >
-            <span>Try free, no sign-up</span>
+            <span>Try free, sign up to send</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
@@ -123,7 +124,7 @@ export default function WalkthroughPage() {
         <div className="mt-6 space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-6 text-center">
           <h2 className="text-lg font-bold text-white">Ready to try a quote?</h2>
           <p className="mx-auto max-w-md text-xs text-slate-400 sm:text-sm">
-            Free during the beta for UK trades. No payment card.
+            {brand.foundingDetail} No card is taken on this site today.
           </p>
           <div className="flex justify-center pt-2">
             <Link

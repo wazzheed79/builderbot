@@ -9,15 +9,17 @@
  * (a printed flyer or a share message), use the address of the site that
  * is actually open, or NEXT_PUBLIC_APP_URL if the owner has set it.
  */
+/** One price sentence. Home, pricing, terms, and the footer all use this. */
+export const FIRST_HUNDRED_OFFER =
+  "The first 100 users get 12 months free, even after beta ends. After that it's £9.99/month or £99/year.";
+
 export const brand = {
   name: "Chuffed Quotes",
   shortName: "Chuffed",
   tagline: "Quotes in under 2 minutes",
-  description:
-    "Turn rough job notes into a professional itemised quote in minutes. Send a link or WhatsApp. Customers accept with no login. Free in beta for UK trades.",
+  description: `Turn rough job notes into a professional itemised quote in minutes. Send a link or WhatsApp. Customers accept with no login. ${FIRST_HUNDRED_OFFER}`,
   foundingTitle: "Founding member offer",
-  foundingDetail:
-    "Free during the beta. The first 100 trades who join keep it free for 12 months.",
+  foundingDetail: FIRST_HUNDRED_OFFER,
   ownerName: "Michael Boylen",
   ownerEmail: "hello@chuffedquotes.co.uk",
   ownerRole: "a sole trader in the United Kingdom",

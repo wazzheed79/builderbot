@@ -18,8 +18,9 @@ export default async function QuoteCardImage({ params }: { params: Promise<{ id:
   const company = card?.company || "Your quote";
   const job = card?.jobTitle || "Tap to open the quote";
   const total = card ? pounds(card.total) : "";
-  const chargesVat = card ? vatPresentation({ vatEnabled: card.vatEnabled }).charges : false;
-  const vatLine = card ? (chargesVat ? "Total inc VAT" : "Not VAT registered - no VAT charged") : "";
+  const presentation = card ? vatPresentation({ vatEnabled: card.vatEnabled }) : null;
+  const chargesVat = presentation ? presentation.charges : false;
+  const vatLine = presentation ? (presentation.charges ? presentation.totalLabel : presentation.notice) : "";
   const costRows = card?.costRows ?? [];
   const vatAmount = card && chargesVat && card.vat > 0 ? card.vat : 0;
 

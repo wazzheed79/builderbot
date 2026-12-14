@@ -8,7 +8,7 @@ import { roundMoney } from "./quote-rules.mjs";
 
 export const VAT_RATE = 0.2;
 
-export const NOT_VAT_REGISTERED_LINE = "Not VAT registered - no VAT charged";
+export const NOT_VAT_REGISTERED_LINE = "No VAT charged (not VAT registered)";
 
 export const VAT_NUMBER_ERROR =
   "Enter a UK VAT number, like GB123456789, or leave it blank.";
