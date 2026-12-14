@@ -3,7 +3,7 @@ import Link from "next/link";
 import VanWalkthrough from "@/components/VanWalkthrough";
 import { brand } from "@/lib/brand.mjs";
 import { absoluteCanonicalUrl } from "@/lib/site-urls.mjs";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Wrench } from "lucide-react";
 
 const walkthroughUrl = absoluteCanonicalUrl("/walkthrough");
 const walkthroughDescription =
@@ -59,7 +59,7 @@ export default function WalkthroughPage() {
         <div className="mt-8 space-y-4">
           <div className="text-center sm:text-left">
             <h2 className="text-lg font-bold text-white flex items-center gap-2 justify-center sm:justify-start">
-              <span>🛠️</span>
+              <Wrench className="h-5 w-5 text-clay-300" aria-hidden="true" />
               <span>Where Chuffed Quotes Saves Your Bacon</span>
             </h2>
             <p className="text-xs text-slate-400">

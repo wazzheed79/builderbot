@@ -246,3 +246,29 @@ select {
   }
 }
 
+
+/* Pages with a fixed bar at the foot of a phone screen.
+   The bar sits above the tab bar when the tab bar shows (body gets pb-24 then).
+   scroll-padding keeps a field the browser scrolls to (after a tap or Tab) clear of the bar. */
+.above-tab-bar {
+  bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+}
+.page-with-bottom-bar {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 1023px) {
+  html:has(.page-with-bottom-bar) {
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+  html:has(.page-with-bottom-bar):has(.above-tab-bar) {
+    scroll-padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (min-width: 1024px) {
+  .above-tab-bar {
+    bottom: 0;
+  }
+  .page-with-bottom-bar {
+    padding-bottom: 4rem;
+  }
+}

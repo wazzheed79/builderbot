@@ -56,7 +56,7 @@ export default function PricingPage() {
       <div className="mt-4 rounded-2xl border border-dashed border-stone-300 bg-paper p-6">
         <h2 className="text-lg font-bold text-ink">Paying on this site</h2>
         <p className="mt-2 text-sm text-stone-600">
-          {brand.foundingDetail} Card payments are switched off, so nobody is charged from this page.
+          {brand.foundingDetail} No VAT charged: Chuffed Quotes is not VAT registered. Card payments are switched off, so nobody is charged from this page.
         </p>
         <button
           type="button"

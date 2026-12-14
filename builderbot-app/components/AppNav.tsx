@@ -100,14 +100,15 @@ export default function AppNav() {
             {!showMobileTabs && (
               <Link
                 href="/day-rate-calculator"
-                className={`lg:hidden inline-flex h-9 shrink-0 items-center whitespace-nowrap gap-1 rounded-lg border px-2 text-xs font-semibold transition ${
+                className={`lg:hidden inline-flex h-9 min-w-9 shrink-0 items-center justify-center whitespace-nowrap gap-1 rounded-lg border px-2 text-xs font-semibold transition ${
                   pathname.startsWith("/day-rate-calculator")
                     ? "border-clay-200 bg-clay-50 text-clay-800"
                     : "border-stone-200 text-slate-700 hover:bg-slate-100"
                 }`}
               >
                 <Calculator className="w-4 h-4 text-clay-700" aria-hidden="true" />
-                <span>Day rate</span>
+                {/* On the narrowest phones the icon alone keeps "Chuffed" from being cut off. */}
+                <span className="max-[379px]:sr-only">Day rate</span>
               </Link>
             )}
             {user ? (

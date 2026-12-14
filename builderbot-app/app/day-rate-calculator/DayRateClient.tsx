@@ -188,8 +188,9 @@ function YearPicture({ result }: { result: Result }) {
         You are paid for <strong>{result.days.billable}</strong> days. The first{" "}
         <strong>{Math.round(picture.costDays)}</strong> go on running the business and the next{" "}
         <strong>{Math.round(picture.taxDays)}</strong> on tax and NI. If your paid days are spread evenly from{" "}
-        {ukDate(TAX_YEAR_START)}, the costs are paid off by <strong>{ukDate(picture.costsCoveredOn)}</strong> and
-        the tax by <strong>{ukDate(picture.taxCoveredOn)}</strong>. Every paid day after that is yours.
+        {dayMonth(TAX_YEAR_START)}, the start of the tax year, the costs are paid off by{" "}
+        <strong>{dayMonth(picture.costsCoveredOn)}</strong> and the tax by <strong>{dayMonth(picture.taxCoveredOn)}</strong>.
+        Every paid day after that is yours.
       </p>
       <div
         className="mt-4 grid gap-[3px] [grid-template-columns:repeat(23,minmax(0,1fr))] sm:[grid-template-columns:repeat(37,minmax(0,1fr))] lg:[grid-template-columns:repeat(53,minmax(0,1fr))]"
@@ -737,8 +738,8 @@ export default function DayRateClient() {
       </aside>
 
       <div
-        className={`fixed inset-x-0 z-40 border-t border-white/10 bg-ink px-4 py-3 shadow-lg lg:hidden ${
-          signedIn ? "bottom-20" : "bottom-0"
+        className={`fixed inset-x-0 z-40 border-t border-white/10 bg-ink px-4 pt-3 shadow-lg lg:hidden ${
+          signedIn ? "above-tab-bar pb-3" : "bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         }`}
       >
         <div className="mx-auto flex max-w-3xl items-center gap-3">
@@ -759,4 +760,9 @@ export default function DayRateClient() {
       </div>
     </div>
   );
+}
+
+/** "10 June" with no year, so the worked example does not read as a past date. */
+function dayMonth(iso: string) {
+  return ukDate(iso).replace(/\s\d{4}$/, "");
 }

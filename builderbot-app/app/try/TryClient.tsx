@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Loader2, Mic, MicOff, Sparkles } from "lucide-react";
+import { Loader2, Mic, MicOff, Sparkles, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import GuestQuotePreview, { type GuestPreviewQuote } from "@/components/demo/GuestQuotePreview";
 import { captureEvent } from "@/lib/analytics";
@@ -10,6 +10,7 @@ import { CONSENT_EVENT } from "@/lib/analytics-rules.mjs";
 import {
   GUEST_EXAMPLES,
   GUEST_NOTES_MAX,
+  clearGuestDemoQuote,
   readGuestDemoQuote,
   writeGuestDemoQuote,
 } from "@/lib/guest-demo.mjs";
@@ -58,6 +59,9 @@ export default function TryClient() {
   const appliedSpeechRef = useRef("");
   const started = useRef(false);
   const resultRef = useRef<HTMLDivElement | null>(null);
+  const signupCardRef = useRef<HTMLDivElement | null>(null);
+  const [signupCardInView, setSignupCardInView] = useState(false);
+  const [restored, setRestored] = useState(false);
   const [notes, setNotes] = useState("");
   const [interim, setInterim] = useState("");
   const [recording, setRecording] = useState(false);
@@ -81,7 +85,10 @@ export default function TryClient() {
         setOwnRates({ laborDayRate: rates.laborDayRate, laborHourlyRate: rates.laborHourlyRate });
       }
       const saved = readGuestDemoQuote(window.localStorage);
-      if (isPreviewQuote(saved)) setQuote(saved);
+      if (isPreviewQuote(saved)) {
+        setQuote(saved);
+        setRestored(true);
+      }
       const pending = sessionStorage.getItem(HOME_NOTES_KEY);
       if (pending) {
         setNotes(pending.slice(0, GUEST_NOTES_MAX));
@@ -91,6 +98,17 @@ export default function TryClient() {
       // A private browser can refuse storage. The try-out still works.
     }
   }
+
+  // The bar at the foot of the screen repeats the sign-up card, so hide it while the card shows.
+  useEffect(() => {
+    const card = signupCardRef.current;
+    if (!card || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setSignupCardInView(entry.isIntersecting), {
+      threshold: 0.2,
+    });
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [quote]);
 
   useEffect(() => {
     const trackStarted = () => {
@@ -175,6 +193,9 @@ export default function TryClient() {
       return;
     }
     setBusy(true);
+    window.setTimeout(() => {
+      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
     try {
       const response = await fetch("/api/quote/demo", {
         method: "POST",
@@ -194,6 +215,7 @@ export default function TryClient() {
         return;
       }
       setQuote(data);
+      setRestored(false);
       writeGuestDemoQuote(window.localStorage, data, new Date().toISOString());
       captureEvent("demo_quote_generated", {
         ai_used: data.aiPowered === true,
@@ -211,7 +233,7 @@ export default function TryClient() {
   };
 
   return (
-    <div className={`mx-auto w-full min-w-0 max-w-3xl px-4 pt-3 sm:px-6 sm:pt-12 ${quote ? "pb-28 lg:pb-12" : "pb-8 sm:pb-12"}`}>
+    <div className={`mx-auto w-full min-w-0 max-w-3xl px-4 pt-3 sm:px-6 sm:pt-12 ${quote ? "page-with-bottom-bar" : "pb-8 sm:pb-12"}`}>
       <h1 className="text-xl font-black leading-tight tracking-tight text-ink sm:text-4xl">
         Try a quote before you sign up
       </h1>
@@ -304,16 +326,58 @@ export default function TryClient() {
         </p>
       </div>
 
+      {busy && !quote && (
+        <div ref={resultRef} className="mt-8 scroll-mt-20" aria-live="polite">
+          <QuoteSkeleton />
+        </div>
+      )}
+
       {quote && (
-        <div ref={resultRef} className="mt-8 space-y-4">
+        <div ref={resultRef} className="mt-8 scroll-mt-20 space-y-4">
+          {restored && !busy && (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-bold text-stone-700">Your last try-out</p>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    clearGuestDemoQuote(window.localStorage);
+                  } catch {
+                    // Storage refused. Clearing the screen is enough.
+                  }
+                  setQuote(null);
+                  setRestored(false);
+                }}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 text-sm font-bold text-ink hover:bg-paper"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+                Clear
+              </button>
+            </div>
+          )}
+          <div className="relative" aria-busy={busy}>
+          <div className={`space-y-4 transition ${busy ? "pointer-events-none opacity-30 blur-[1px]" : ""}`}>
           {quote.notice && (
             <p className="rounded-xl border border-clay-200 bg-clay-50 px-3 py-3 text-sm font-semibold text-clay-900">
-              {quote.estimateOnly ? "Rough estimate. " : "AI draft. "}
-              {quote.notice}
+              {/^(rough estimate|ai draft)\b/i.test(quote.notice.trim())
+                ? quote.notice
+                : `${quote.estimateOnly ? "Rough estimate. " : "AI draft. "}${quote.notice}`}
             </p>
           )}
           <GuestQuotePreview quote={quote} />
-          <div className="rounded-2xl bg-ink p-5 text-white sm:p-6">
+          </div>
+          {busy && (
+            <div className="absolute inset-0" aria-live="polite">
+              <div className="sticky top-24 flex justify-center pt-4">
+              <div className="flex items-center gap-3 rounded-2xl bg-ink px-5 py-4 text-base font-bold text-white shadow-xl">
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                Writing your new quote…
+              </div>
+              </div>
+            </div>
+          )}
+          </div>
+          <div ref={signupCardRef} className="rounded-2xl bg-ink p-5 text-white sm:p-6">
             <h2 className="text-2xl font-black tracking-tight">
               {signedIn ? "Save this in your account" : "Sign up free to send this"}
             </h2>
@@ -338,9 +402,10 @@ export default function TryClient() {
             )}
           </div>
           <div
-            className={`fixed inset-x-0 z-40 border-t border-white/10 bg-ink px-4 py-3 shadow-lg ${
-              signedIn ? "bottom-20 lg:bottom-0" : "bottom-0"
-            }`}
+            aria-hidden={signupCardInView}
+            className={`fixed inset-x-0 z-40 border-t border-white/10 bg-ink px-4 pt-3 shadow-lg transition-opacity duration-200 lg:hidden ${
+              signedIn ? "above-tab-bar pb-3" : "bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            } ${signupCardInView || busy ? "invisible opacity-0" : "opacity-100"}`}
           >
             <Link
               href={signedIn ? "/quotes" : "/login?next=/quotes"}
@@ -354,6 +419,33 @@ export default function TryClient() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function QuoteSkeleton() {
+  return (
+    <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm" role="status">
+      <div className="flex items-center gap-3 text-base font-bold text-ink">
+        <Loader2 className="h-5 w-5 animate-spin text-clay-700" aria-hidden="true" />
+        Writing your quote…
+      </div>
+      <div className="mt-5 animate-pulse space-y-3" aria-hidden="true">
+        <div className="h-5 w-2/3 rounded bg-stone-200" />
+        <div className="h-3 w-full rounded bg-stone-100" />
+        <div className="h-3 w-5/6 rounded bg-stone-100" />
+        <div className="mt-5 space-y-2">
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="flex items-center justify-between gap-4">
+              <div className="h-4 w-1/2 rounded bg-stone-200" />
+              <div className="h-4 w-16 rounded bg-stone-200" />
+            </div>
+          ))}
+        </div>
+        <div className="mt-5 flex justify-end">
+          <div className="h-7 w-28 rounded bg-stone-200" />
+        </div>
+      </div>
     </div>
   );
 }
