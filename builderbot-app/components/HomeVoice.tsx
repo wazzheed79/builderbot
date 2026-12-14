@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Mic, MicOff, Sparkles, ArrowRight } from "lucide-react";
+import { Mic, MicOff, Sparkles, ArrowRight, Droplets, Zap, Hammer, PaintRoller, Lightbulb, type LucideIcon } from "lucide-react";
 import SpeechGhostField from "@/components/SpeechGhostField";
 import { HOME_NOTES_KEY } from "@/lib/home-notes";
 import { appendSpokenText, applyRecognitionResults } from "@/lib/speech-draft.mjs";
@@ -34,27 +34,27 @@ interface SpeechRecognitionInstance {
   onend: (() => void) | null;
 }
 
-const DEMO_JOBS = [
+const DEMO_JOBS: { icon: LucideIcon; label: string; trade: string; text: string }[] = [
   {
-    icon: "🚰",
+    icon: Droplets,
     label: "Shower & Towel Rail",
     trade: "Plumbing",
     text: "En-suite shower replacement. Supply and fit thermostatic bar shower kit, riser rail, and chrome heated towel rail. Replace isolating valves and test. About 1 day on site.",
   },
   {
-    icon: "⚡",
+    icon: Zap,
     label: "Fuse Board Swap",
     trade: "Electrical",
     text: "Replace old fuse box with 10-way dual RCD metal consumer unit with surge protection (SPD). Test all existing circuits and issue an Electrical Installation Certificate (EIC). 1 day labour.",
   },
   {
-    icon: "🪚",
+    icon: Hammer,
     label: "Garden Decking",
     trade: "Joinery",
     text: "Build 20m² treated timber decking in back garden. Dig out and set 6 concrete footings, 4x2 treated sub-frame, grooved decking boards, handrail on one side. 2 days for 2 of us.",
   },
   {
-    icon: "🎨",
+    icon: PaintRoller,
     label: "Decorate Room",
     trade: "Decorating",
     text: "Prep, line and paint 4x5m living room. Fill cracks, 2 coats vinyl matt on ceiling and walls, gloss skirting boards and door frame. 2 days labour including paint & materials.",
@@ -184,14 +184,14 @@ export default function HomeVoice() {
                 key={job.label}
                 type="button"
                 onClick={() => handleSelectDemo(job)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition active:scale-95 text-left ${
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-left text-sm font-semibold transition active:scale-95 ${
                   isSelected
                     ? "border-clay-600 bg-clay-50 text-clay-900 shadow-xs ring-1 ring-clay-600"
                     : "border-stone-200 bg-stone-50 text-stone-700 hover:border-clay-400 hover:bg-clay-50 hover:text-clay-800"
                 }`}
               >
-                <span>{job.icon}</span>
-                <span className="truncate">{job.label}</span>
+                <job.icon className="h-4 w-4 shrink-0 text-clay-700" strokeWidth={2} aria-hidden="true" />
+                <span>{job.label}</span>
               </button>
             );
           })}
@@ -224,8 +224,9 @@ export default function HomeVoice() {
       />
 
       {hint && (
-        <p className="mt-2 text-sm font-medium text-clay-800 bg-clay-50/80 p-2 rounded-lg border border-clay-200">
-          💡 {hint}
+        <p className="mt-2 flex items-start gap-2 rounded-lg border border-clay-200 bg-clay-50/80 p-2 text-sm font-medium text-clay-800">
+          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          {hint}
         </p>
       )}
 

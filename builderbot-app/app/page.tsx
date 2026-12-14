@@ -10,6 +10,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ChevronDown,
   Smartphone,
   ShieldCheck,
   Mic,
@@ -18,6 +19,49 @@ import {
   Layers,
   Calculator,
 } from "lucide-react";
+
+/** Chuffed Quotes is not VAT registered. Change this line if that changes. Empty hides it. */
+const PRICING_VAT_LINE = "No VAT charged. Chuffed Quotes is not VAT registered.";
+
+const PRICING_INCLUDES = [
+  "Quotes from your notes or your voice, itemised for you",
+  "Standard, Better, and Premium options your customer picks from",
+  "Send on WhatsApp, by text, or by email",
+  "Your customer accepts by typing their name, with no app or login",
+  "Invoices, a customer list, and your own price list",
+  "The day rate calculator",
+];
+
+/** The founder card picture. Put a square photo in /public and set brand.founderPhoto to its path. */
+function FounderAvatar() {
+  const photo = (brand as { founderPhoto?: string }).founderPhoto;
+  const initials = brand.ownerName
+    .split(/\s+/)
+    .map((part: string) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  if (photo) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={photo}
+        alt={brand.ownerName}
+        width={64}
+        height={64}
+        className="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-clay-200 ring-offset-2 ring-offset-white"
+      />
+    );
+  }
+  return (
+    <div
+      aria-hidden="true"
+      className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-clay-600 to-clay-800 text-xl font-black tracking-wide text-white ring-2 ring-clay-200 ring-offset-2 ring-offset-white"
+    >
+      {initials}
+    </div>
+  );
+}
 
 const site = configuredSiteUrl() || "https://www.chuffedquotes.co.uk";
 
@@ -195,10 +239,6 @@ export default function Home() {
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                <span>{brand.foundingDetail}</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
                 <span>{OWN_PRICES_LINE}</span>
               </li>
               <li className="flex items-center gap-2">
@@ -217,7 +257,10 @@ export default function Home() {
             <figcaption className="mb-3 text-center text-xs font-bold uppercase tracking-wider text-stone-600 lg:text-left">
               Example of the quote your customer sees
             </figcaption>
-            <div className="quote-document relative overflow-hidden rounded-2xl border border-stone-200 bg-[#fffdf8] shadow-xl">
+            {/* On a phone the page is already a phone, so the device frame starts at sm. */}
+            <div className="sm:mx-auto sm:max-w-[420px] sm:rounded-[2.75rem] sm:bg-ink sm:p-3 sm:shadow-2xl sm:shadow-ink/30">
+            <div className="mx-auto mb-2 hidden h-1.5 w-20 rounded-full bg-white/25 sm:block" aria-hidden="true" />
+            <div className="quote-document @container relative overflow-hidden rounded-2xl border border-stone-200 bg-[#fffdf8] shadow-xl sm:rounded-[2rem] sm:border-0 sm:shadow-none">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-paper px-4 py-4 sm:px-6">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-clay-700 text-white">
@@ -258,7 +301,7 @@ export default function Home() {
                   {previewLines.map((line) => (
                     <div
                       key={line.description}
-                      className="grid gap-3 py-3 md:grid-cols-[minmax(0,1fr)_18rem] md:items-end md:gap-8"
+                      className="grid gap-3 py-3 @lg:grid-cols-[minmax(0,1fr)_18rem] @lg:items-end @lg:gap-8"
                     >
                       <p className="font-medium leading-snug text-ink">{line.description}</p>
                       <div className="grid grid-cols-3 gap-3">
@@ -307,6 +350,7 @@ export default function Home() {
                 </p>
               </div>
             </div>
+            </div>
           </figure>
         </div>
 
@@ -325,7 +369,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-t border-stone-200 bg-white px-4 py-16 sm:px-6 lg:px-8" aria-labelledby="how-heading">
+      <section className="border-t border-stone-200 bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8" aria-labelledby="how-heading">
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
@@ -377,7 +421,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-t border-stone-200 bg-paper px-4 py-16 sm:px-6 lg:px-8" aria-labelledby="features-heading">
+      <section className="border-t border-stone-200 bg-paper px-4 py-12 sm:px-6 sm:py-16 lg:px-8" aria-labelledby="features-heading">
         <div className="mx-auto max-w-6xl">
           <h2 id="features-heading" className="text-3xl font-black tracking-tight text-ink">
             What you get
@@ -402,7 +446,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-t border-stone-200 bg-white px-4 py-16 sm:px-6 lg:px-8" aria-labelledby="faq-heading">
+      <section className="border-t border-stone-200 bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8" aria-labelledby="faq-heading">
         <div className="mx-auto max-w-3xl">
           <h2 id="faq-heading" className="text-3xl font-black tracking-tight text-ink">
             Questions
@@ -412,12 +456,11 @@ export default function Home() {
               <details key={item.q} className="group px-4 py-1 sm:px-5">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 text-base font-bold text-ink">
                   <span>{item.q}</span>
-                  <span className="text-xl font-normal text-clay-800 group-open:hidden" aria-hidden="true">
-                    +
-                  </span>
-                  <span className="hidden text-xl font-normal text-clay-800 group-open:inline" aria-hidden="true">
-                    –
-                  </span>
+                  <ChevronDown
+                    className="h-5 w-5 shrink-0 text-clay-700 transition-transform duration-200 group-open:rotate-180"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
                 </summary>
                 <p className="pb-4 text-sm leading-relaxed text-stone-700">{item.a}</p>
               </details>
@@ -426,31 +469,45 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="bg-ink px-4 py-16 text-paper sm:px-6 lg:px-8" aria-labelledby="cta-heading">
-        <div className="mx-auto max-w-3xl">
-          <h2 id="cta-heading" className="text-2xl font-black tracking-tight sm:text-3xl">
-            {brand.foundingDetail}
-          </h2>
-          <p className="mt-3 text-base leading-relaxed text-paper/90">
-            Try a quote with no account. Create an account when you want it saved, with your
-            business name on it, and a link your customer can accept. No card is taken on this site today.
-          </p>
-          <HomeCtas tone="ink" />
-          <Link
-            href="/pricing"
-            className="mt-4 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-paper underline decoration-white/40 underline-offset-4"
-          >
-            Pricing
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+      <section
+        id="pricing"
+        className="scroll-mt-20 bg-ink px-4 py-12 text-paper sm:px-6 sm:py-14 lg:px-8"
+        aria-labelledby="pricing-heading"
+      >
+        <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-12">
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-wider text-clay-300">Pricing</p>
+            <h2 id="pricing-heading" className="mt-2 text-2xl font-black leading-tight tracking-tight sm:text-3xl">
+              {brand.foundingDetail}
+            </h2>
+            {PRICING_VAT_LINE && <p className="mt-3 text-sm font-semibold text-paper/80">{PRICING_VAT_LINE}</p>}
+            <HomeCtas tone="ink" />
+            <p className="mt-3 text-sm text-paper/75">No card needed to try.</p>
+          </div>
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-5 sm:p-6">
+            <h3 className="text-base font-bold text-paper">What you get</h3>
+            <ul className="mt-4 space-y-3 text-sm leading-snug text-paper/90">
+              {PRICING_INCLUDES.map((item) => (
+                <li key={item} className="flex items-start gap-2.5">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" strokeWidth={2.5} aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+            <Link
+              href="/pricing"
+              className="mt-5 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-paper underline decoration-white/40 underline-offset-4"
+            >
+              Full pricing and terms
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </section>
 
       <section className="border-t border-stone-200 bg-paper px-4 py-14 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-3xl flex-col gap-4 rounded-3xl border border-stone-200 bg-white p-6 sm:flex-row sm:items-start sm:p-8">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-clay-700 text-lg font-black text-white">
-            MB
-          </div>
+          <FounderAvatar />
           <div>
             <h2 className="text-xl font-black text-ink">From Michael Boylen</h2>
             <p className="mt-2 text-sm leading-relaxed text-stone-700">
@@ -493,7 +550,7 @@ export default function Home() {
               Terms
             </Link>
           </nav>
-          <p>© 2026 {brand.name}. {brand.foundingDetail}</p>
+          <p>© 2026 {brand.name}</p>
         </div>
       </footer>
     </div>

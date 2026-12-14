@@ -188,8 +188,9 @@ function YearPicture({ result }: { result: Result }) {
         You are paid for <strong>{result.days.billable}</strong> days. The first{" "}
         <strong>{Math.round(picture.costDays)}</strong> go on running the business and the next{" "}
         <strong>{Math.round(picture.taxDays)}</strong> on tax and NI. If your paid days are spread evenly from{" "}
-        {ukDate(TAX_YEAR_START)}, the costs are paid off by <strong>{ukDate(picture.costsCoveredOn)}</strong> and
-        the tax by <strong>{ukDate(picture.taxCoveredOn)}</strong>. Every paid day after that is yours.
+        {dayMonth(TAX_YEAR_START)}, the start of the tax year, the costs are paid off by{" "}
+        <strong>{dayMonth(picture.costsCoveredOn)}</strong> and the tax by <strong>{dayMonth(picture.taxCoveredOn)}</strong>.
+        Every paid day after that is yours.
       </p>
       <div
         className="mt-4 grid gap-[3px] [grid-template-columns:repeat(23,minmax(0,1fr))] sm:[grid-template-columns:repeat(37,minmax(0,1fr))] lg:[grid-template-columns:repeat(53,minmax(0,1fr))]"
@@ -759,4 +760,9 @@ export default function DayRateClient() {
       </div>
     </div>
   );
+}
+
+/** "10 June" with no year, so the worked example does not read as a past date. */
+function dayMonth(iso: string) {
+  return ukDate(iso).replace(/\s\d{4}$/, "");
 }

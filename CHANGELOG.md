@@ -60,6 +60,11 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ### Fixed
 
+- Home page polish. One pricing section, after the questions, gives the founding offer in the same words as before, says no VAT is charged (Chuffed Quotes is not VAT registered), lists what you get, and links to Pricing. The offer is no longer repeated in the hero checklist or the footer, and “No card is taken on this site today” is now “No card needed to try.” The example chips use icons instead of emoji and no longer cut their names off. The questions open with a chevron instead of “+”. The From Michael Boylen card has a round monogram, and can show a photo once one is set in `brand.founderPhoto`. On a tablet or computer the sample quote sits in a phone frame. Sections have less empty space on a phone.
+- Emoji removed from the app's screens: close buttons use an X icon, and the settings, flyer, walkthrough, and customer pages no longer use emoji.
+- The day rate calculator's year example gives dates as a day and month (“paid off by 10 June”), so it does not read as a past date.
+- The Pricing page says no VAT is charged.
+
 - Radiator jobs no longer show tap and waste wording. Standard, Better, and Premium on a radiator quote now describe the radiator (draining down, brackets, valves, inhibitor, bleeding). Before, a radiator quote could list radiator lines with “The leak or the slow waste put right” and a new mixer tap underneath. A rough estimate for a “double panel radiator” is no longer priced as a fence. No database migration.
 - `/try` on a phone: the Create a free account bar at the foot of the screen hides while the sign-up card is on screen, so the same button is not shown twice, and it no longer covers the end of the quote. A quote kept from a visitor's last try-out is headed “Your last try-out” with a Clear button. While a quote is being written the page shows a placeholder quote and a spinner, or dims the old quote under “Writing your new quote…”. The rough-estimate notice no longer says “Rough estimate.” twice, and the scope no longer ends with two full stops.
 - Bars fixed to the foot of a phone screen (`/try` and the day rate calculator) leave room at the end of the page, sit above the tab bar on phones with a home bar, and a field the browser scrolls to stays above the bar.

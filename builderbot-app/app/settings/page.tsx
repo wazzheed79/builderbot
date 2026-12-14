@@ -843,7 +843,7 @@ export default function SettingsPage() {
 
           <div className="p-3.5 bg-indigo-50/70 border border-indigo-200/60 rounded-xl flex items-center justify-between text-xs text-indigo-900">
             <span>
-              💡 <strong>Your usual rates:</strong> New quotes use your £{pricingMemory.laborDayRate}/day rate, £{pricingMemory.laborHourlyRate}/hr rate, and {pricingMemory.preferredMarkupPercent}% markup.
+              <strong>Your usual rates:</strong> New quotes use your £{pricingMemory.laborDayRate}/day rate, £{pricingMemory.laborHourlyRate}/hr rate, and {pricingMemory.preferredMarkupPercent}% markup.
               {pricingMemory.callOutFee ? ` Call-out fee £${pricingMemory.callOutFee}. Add it on a quote when you want it.` : ""}
             </span>
             {pricingMemory.totalQuotesLearned ? (
