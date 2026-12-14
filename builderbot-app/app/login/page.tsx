@@ -28,6 +28,7 @@ export default function LoginPage() {
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [codeSent, setCodeSent] = useState(false);
   const [showCode, setShowCode] = useState(false);
   const [accountNote, setAccountNote] = useState(false);
@@ -54,13 +55,13 @@ export default function LoginPage() {
   if (user) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-4">
-        <div className="bg-white border border-slate-200 shadow-xl rounded-2xl p-8 max-w-md w-full text-center">
+        <div className="bg-white border border-stone-200 shadow-xl rounded-2xl p-8 max-w-md w-full text-center">
           <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
             <CheckCircle2 className="w-6 h-6" />
           </div>
-          <h2 className="text-xl font-bold text-slate-900 mb-2">You are already signed in</h2>
-          <p className="text-sm text-slate-600 mb-6">
-            Signed in as <span className="font-semibold text-slate-900">{user.email}</span>.
+          <h2 className="text-xl font-bold text-ink mb-2">You are already signed in</h2>
+          <p className="text-sm text-stone-600 mb-6">
+            Signed in as <span className="font-semibold text-ink">{user.email}</span>.
           </p>
           <div className="flex flex-col gap-3">
             <button
@@ -71,7 +72,7 @@ export default function LoginPage() {
             </button>
             <button
               onClick={() => router.push("/quotes")}
-              className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 px-4 rounded-xl transition"
+              className="w-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold py-2.5 px-4 rounded-xl transition"
             >
               Open Quotes
             </button>
@@ -81,11 +82,20 @@ export default function LoginPage() {
     );
   }
 
+  const emailProblem = (value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) return "Type your email address.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) return "That email address doesn't look right. Check it and try again.";
+    return undefined;
+  };
+
   const handleSendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (!email || !email.includes("@")) {
-      setErrorMsg("Please enter a valid email address.");
+    const emailError = emailProblem(email);
+    setFieldErrors({ email: emailError });
+    if (emailError) {
+      document.getElementById("magic-email")?.focus();
       return;
     }
 
@@ -116,12 +126,17 @@ export default function LoginPage() {
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (!email || !email.includes("@")) {
-      setErrorMsg("Please enter a valid email address.");
-      return;
-    }
-    if (!password || password.length < 6) {
-      setErrorMsg("Password must be at least 6 characters.");
+    const emailError = emailProblem(email);
+    const passwordError = !password
+      ? passwordMode === "signin"
+        ? "Type your password."
+        : "Choose a password."
+      : password.length < 6
+        ? "Use at least 6 characters."
+        : undefined;
+    setFieldErrors({ email: emailError, password: passwordError });
+    if (emailError || passwordError) {
+      document.getElementById(emailError ? "pwd-email" : "pwd-password")?.focus();
       return;
     }
 
@@ -147,8 +162,9 @@ export default function LoginPage() {
 
   const handleForgotPassword = async () => {
     setErrorMsg(null);
-    if (!email || !email.includes("@")) {
-      setErrorMsg("Type your email above first, then tap Forgot password.");
+    if (emailProblem(email)) {
+      setFieldErrors({ email: "Type your email here first, then tap Forgot password." });
+      document.getElementById("pwd-email")?.focus();
       return;
     }
 
@@ -163,7 +179,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-[85vh] flex flex-col justify-center py-12 sm:px-6 lg:px-8 bg-slate-50">
+    <div className="min-h-[85vh] flex flex-col justify-center bg-paper py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         {/* Brand Header */}
         <div className="flex justify-center mb-4">
@@ -171,16 +187,16 @@ export default function LoginPage() {
             <Wrench className="w-7 h-7" />
           </div>
         </div>
-        <h2 className="text-center text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          Sign in to {brand.name}
-        </h2>
-        <p className="mt-2 text-center text-sm text-slate-600 max-w-sm mx-auto">
+        <h1 className="text-center text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
+          {mode === "password" && passwordMode === "signup" ? "Create your account" : `Sign in to ${brand.name}`}
+        </h1>
+        <p className="mt-2 text-center text-sm text-stone-600 max-w-sm mx-auto">
           Fast quoting, customer CRM, and live quote acceptance tracking across your phone, tablet, and van.
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-        <div className="bg-white py-8 px-6 shadow-xl shadow-slate-200/50 sm:rounded-2xl border border-slate-200 sm:px-10">
+        <div className="bg-white py-8 px-6 shadow-xl shadow-stone-300/40 sm:rounded-2xl border border-stone-200 sm:px-10">
           {/* Supabase unconfigured environment warning */}
           {!isConfigured && (
             <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm">
@@ -204,12 +220,13 @@ export default function LoginPage() {
           )}
 
           {/* Mode Switch Tabs */}
-          <div className="flex rounded-xl bg-slate-100 p-1 mb-6 border border-slate-200">
+          <div className="flex rounded-xl bg-stone-100 p-1 mb-6 border border-stone-200">
             <button
               type="button"
               onClick={() => {
                 setMode("code");
                 setErrorMsg(null);
+                setFieldErrors({});
                 setCodeSent(false);
                 setShowCode(false);
                 setAccountNote(false);
@@ -217,8 +234,8 @@ export default function LoginPage() {
               }}
               className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition flex items-center justify-center gap-1.5 ${
                 mode === "code"
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white text-ink shadow-sm"
+                  : "text-stone-600 hover:text-ink"
               }`}
             >
               <Zap className="w-3.5 h-3.5 text-clay-700" />
@@ -229,6 +246,7 @@ export default function LoginPage() {
               onClick={() => {
                 setMode("password");
                 setErrorMsg(null);
+                setFieldErrors({});
                 setCodeSent(false);
                 setShowCode(false);
                 setAccountNote(false);
@@ -236,11 +254,11 @@ export default function LoginPage() {
               }}
               className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition flex items-center justify-center gap-1.5 ${
                 mode === "password"
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white text-ink shadow-sm"
+                  : "text-stone-600 hover:text-ink"
               }`}
             >
-              <Lock className="w-3.5 h-3.5 text-slate-500" />
+              <Lock className="w-3.5 h-3.5 text-stone-500" />
               <span>Password</span>
             </button>
           </div>
@@ -258,9 +276,9 @@ export default function LoginPage() {
               <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900 mb-1">Check your inbox</h3>
-              <p className="text-sm text-slate-600 mb-4 leading-relaxed">
-                If <strong className="text-slate-900">{email}</strong> has an account, we sent it a link
+              <h3 className="text-lg font-bold text-ink mb-1">Check your inbox</h3>
+              <p className="text-sm text-stone-600 mb-4 leading-relaxed">
+                If <strong className="text-ink">{email}</strong> has an account, we sent it a link
                 to choose a new password. Open it on this phone.
               </p>
               <button
@@ -276,10 +294,10 @@ export default function LoginPage() {
               <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900 mb-1">Check your inbox</h3>
-              <p className="text-sm text-slate-600 mb-4 leading-relaxed">
+              <h3 className="text-lg font-bold text-ink mb-1">Check your inbox</h3>
+              <p className="text-sm text-stone-600 mb-4 leading-relaxed">
                 If this site asks you to confirm the new account, tap the link in the email for{" "}
-                <strong className="text-slate-900">{email}</strong>. It brings you back signed in.
+                <strong className="text-ink">{email}</strong>. It brings you back signed in.
               </p>
               <button
                 type="button"
@@ -292,16 +310,16 @@ export default function LoginPage() {
           ) : codeSent ? (
             <div className="space-y-4">
               <div className="text-center">
-                <h3 className="text-lg font-bold text-slate-900 mb-1">Check your inbox</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  We sent an email to <strong className="text-slate-900">{email}</strong>. It has a button
+                <h3 className="text-lg font-bold text-ink mb-1">Check your inbox</h3>
+                <p className="text-sm text-stone-600 leading-relaxed">
+                  We sent an email to <strong className="text-ink">{email}</strong>. It has a button
                   and a code. The button signs you in on this phone.
                 </p>
               </div>
               {showCode ? (
                 <form onSubmit={handleVerifyCode} className="space-y-4">
                   <div>
-                    <label htmlFor="email-code" className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                    <label htmlFor="email-code" className="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">
                       Code
                     </label>
                     <input
@@ -317,7 +335,7 @@ export default function LoginPage() {
                         setCode(e.target.value.replace(/\D/g, "").slice(0, EMAIL_CODE_MAX_LENGTH))
                       }
                       placeholder="12345678"
-                      className="block w-full min-h-12 px-3 py-3 border border-slate-300 rounded-xl text-center text-lg tracking-[0.2em] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-clay-700 focus:border-transparent"
+                      className="block w-full min-h-12 px-3 py-3 border border-stone-300 rounded-xl text-center text-lg tracking-[0.2em] placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-clay-700 focus:border-transparent"
                     />
                   </div>
                   <button
@@ -350,26 +368,38 @@ export default function LoginPage() {
               </button>
             </div>
           ) : mode === "code" ? (
-            <form onSubmit={handleSendCode} className="space-y-4">
+            <form onSubmit={handleSendCode} noValidate className="space-y-4">
               <div>
-                <label htmlFor="magic-email" className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                <label htmlFor="magic-email" className="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">
                   Your Trade Email
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
                     id="magic-email"
                     type="email"
-                    required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                    }}
                     placeholder="john@smithbuilding.co.uk"
-                    className="block w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition"
+                    aria-invalid={fieldErrors.email ? true : undefined}
+                    aria-describedby={fieldErrors.email ? "magic-email-error" : undefined}
+                    className={`block w-full pl-9 pr-3 py-2.5 border rounded-xl text-sm placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-clay-600 focus:border-transparent transition ${
+                      fieldErrors.email ? "border-red-600 bg-red-50/40" : "border-stone-300"
+                    }`}
                   />
                 </div>
-                <p className="text-sm text-slate-500 mt-1.5">
+                {fieldErrors.email && (
+                  <p id="magic-email-error" className="mt-1.5 flex items-start gap-1.5 text-sm font-semibold text-red-700">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    {fieldErrors.email}
+                  </p>
+                )}
+                <p className="text-sm text-stone-500 mt-1.5">
                   We email you a button and a code. Tap the button on this phone, or type the code here.
                 </p>
               </div>
@@ -386,7 +416,7 @@ export default function LoginPage() {
                   </span>
                 ) : (
                   <>
-                    <Zap className="w-4 h-4 text-blue-200" />
+                    <Zap className="w-4 h-4 text-white/80" aria-hidden="true" />
                     <span>Email me a sign-in link</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
@@ -395,45 +425,69 @@ export default function LoginPage() {
             </form>
           ) : (
             /* Password Form */
-            <form onSubmit={handlePasswordSubmit} className="space-y-4">
+            <form onSubmit={handlePasswordSubmit} noValidate className="space-y-4">
               <div>
-                <label htmlFor="pwd-email" className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                <label htmlFor="pwd-email" className="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">
                   Email Address
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
                     id="pwd-email"
                     type="email"
-                    required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                    }}
                     placeholder="john@smithbuilding.co.uk"
-                    className="block w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition"
+                    aria-invalid={fieldErrors.email ? true : undefined}
+                    aria-describedby={fieldErrors.email ? "pwd-email-error" : undefined}
+                    className={`block w-full pl-9 pr-3 py-2.5 border rounded-xl text-sm placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-clay-600 focus:border-transparent transition ${
+                      fieldErrors.email ? "border-red-600 bg-red-50/40" : "border-stone-300"
+                    }`}
                   />
                 </div>
+                {fieldErrors.email && (
+                  <p id="pwd-email-error" className="mt-1.5 flex items-start gap-1.5 text-sm font-semibold text-red-700">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    {fieldErrors.email}
+                  </p>
+                )}
               </div>
 
               <div>
-                <label htmlFor="pwd-password" className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                <label htmlFor="pwd-password" className="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">
                   Password
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
                     <Lock className="w-4 h-4" />
                   </div>
                   <input
                     id="pwd-password"
                     type="password"
-                    required
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                    }}
                     placeholder="••••••••••••"
-                    className="block w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition"
+                    aria-invalid={fieldErrors.password ? true : undefined}
+                    aria-describedby={fieldErrors.password ? "pwd-password-error" : undefined}
+                    className={`block w-full pl-9 pr-3 py-2.5 border rounded-xl text-sm placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-clay-600 focus:border-transparent transition ${
+                      fieldErrors.password ? "border-red-600 bg-red-50/40" : "border-stone-300"
+                    }`}
                   />
                 </div>
+                {fieldErrors.password && (
+                  <p id="pwd-password-error" className="mt-1.5 flex items-start gap-1.5 text-sm font-semibold text-red-700">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    {fieldErrors.password}
+                  </p>
+                )}
                 {passwordMode === "signin" && (
                   <div className="text-right">
                     <button
@@ -449,7 +503,7 @@ export default function LoginPage() {
               </div>
 
               <div className="flex items-center justify-between pt-1">
-                <span className="text-xs text-slate-600">
+                <span className="text-xs text-stone-600">
                   {passwordMode === "signin" ? "Need a new account?" : "Already registered?"}
                 </span>
                 <button
@@ -457,6 +511,7 @@ export default function LoginPage() {
                   onClick={() => {
                     setPasswordMode(passwordMode === "signin" ? "signup" : "signin");
                     setErrorMsg(null);
+                    setFieldErrors({});
                   }}
                   className="text-xs font-bold text-clay-700 hover:text-clay-800 underline"
                 >
@@ -485,13 +540,14 @@ export default function LoginPage() {
           )}
 
           {/* Bottom Demo Link */}
-          <div className="mt-6 pt-6 border-t border-slate-200 text-center">
+          <div className="mt-6 pt-6 border-t border-stone-200 text-center">
+            <p className="text-sm text-stone-600">Want to explore first?</p>
             <Link
               href="/dashboard"
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800 transition inline-flex items-center gap-1.5"
+              className="mt-1 inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-bold text-clay-700 underline hover:text-clay-800"
             >
-              <span>Want to explore first?</span>
-              <span className="text-clay-700 underline">Continue as Guest in Demo Mode &rarr;</span>
+              Continue as a guest in demo mode
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </div>

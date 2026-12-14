@@ -52,7 +52,7 @@ export default function DayRateCalculatorPage() {
   ];
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl px-4 pb-32 pt-4 sm:px-6 sm:pt-10 lg:pb-16">
+    <div className="mx-auto w-full min-w-0 max-w-5xl px-4 page-with-bottom-bar pt-4 sm:px-6 sm:pt-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <p className="text-xs font-bold uppercase tracking-widest text-clay-700">
         Free tool · {TAX_YEAR_LABEL} tax year
