@@ -190,7 +190,11 @@ test("the customer sees a VAT breakdown, or a clear not-registered line", () => 
 
   const older = vatPresentation({});
   assert.equal(older.charges, false);
+  assert.equal(NOT_VAT_REGISTERED_LINE, "No VAT charged (not VAT registered)");
   assert.equal(older.notice, NOT_VAT_REGISTERED_LINE);
+  assert.equal(older.pricesNote, "");
+  assert.equal(older.subtotalLabel, "Total");
+  assert.doesNotMatch(`${older.notice} ${older.pricesNote} ${older.subtotalLabel} ${older.totalLabel}`, /excluding|ex VAT/i);
   assert.equal(older.regLine, "");
   assert.equal(older.totalLabel, "Total");
 

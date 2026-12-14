@@ -26,7 +26,11 @@ test("pricing, try, and the van demo publish the www address", () => {
   assert.match(pricing, /absoluteCanonicalUrl\("\/pricing"\)/);
   assert.match(pricing, /alternates:\s*\{\s*canonical:\s*pricingUrl\s*\}/);
   assert.match(pricing, /url:\s*pricingUrl/);
-  assert.match(pricing, /Build professional quotes in under 2 minutes, with no card and no paid plans/);
+  assert.match(pricing, /brand\.foundingDetail/);
+  assert.match(pricing, /Build professional quotes in under 2 minutes/);
+  assert.doesNotMatch(pricing, /free during the beta/i);
+  const offer = readFileSync(new URL("../lib/brand.mjs", import.meta.url), "utf8");
+  assert.match(offer, /The first 100 users get 12 months free, even after beta ends\. After that it's £9\.99\/month or £99\/year\./);
   assert.doesNotMatch(pricing, /\{brand\.tagline\}/);
   assert.match(tryPage, /absoluteCanonicalUrl\("\/try"\)/);
   assert.match(tryPage, /url:\s*tryUrl/);

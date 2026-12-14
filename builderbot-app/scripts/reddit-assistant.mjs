@@ -442,7 +442,7 @@ async function cmdWatch(target) {
     } else if (/app|mobile|ios|android|download/i.test(item.content)) {
       console.log(`   "It runs directly in mobile Safari/Chrome as a PWA at https://tradematequotes.co.uk — no App Store download needed, works offline and quotes send in 1 tap via WhatsApp."`);
     } else if (/free|paid|subscription|stripe/i.test(item.content)) {
-      console.log(`   "It's 100% free right now while in beta with unlimited quotes. Founding trades who join now keep free access for 12 months."`);
+      console.log(`   "The first 100 users get 12 months free, even after beta ends. After that it's £9.99/month or £99/year."`);
     } else {
       console.log(`   "Thanks mate, really appreciate the feedback! If there's any specific feature that would save you time on the tools, let me know."`);
     }

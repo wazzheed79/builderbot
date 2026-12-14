@@ -2065,7 +2065,9 @@ export default function QuotesClient() {
                   <span>Charge 20% VAT</span>
                 </label>
                 <p className="text-xs text-slate-500">
-                  Line prices are excluding VAT. This follows VAT registered in Settings, and you can change it for this quote.
+                  {vatEnabled
+                    ? "Line prices are excluding VAT. This follows VAT registered in Settings, and you can change it for this quote."
+                    : "No VAT is added on this quote. The total is what the customer pays. This follows VAT registered in Settings, and you can change it for this quote."}
                 </p>
                 <VatTotals
                   items={items}
@@ -2080,22 +2082,27 @@ export default function QuotesClient() {
 
                 <div className="flex items-center justify-between pt-1">
                   <div className="flex items-center gap-1.5 text-xs">
-                    <span>Deposit on Signing</span>
+                    <span>To book the job</span>
                     <select
-                      aria-label="Deposit percentage"
+                      aria-label="Percent of the total to pay to book"
                       value={depositPercent}
                       onChange={(e) => setDepositPercent(parseInt(e.target.value))}
                       className="min-h-11 rounded-lg bg-slate-100 px-2 text-sm font-semibold"
                     >
-                      <option value={0}>0% (No Deposit)</option>
-                      <option value={10}>10%</option>
-                      <option value={20}>20%</option>
-                      <option value={25}>25%</option>
-                      <option value={50}>50%</option>
+                      <option value={0}>0% of the total</option>
+                      <option value={10}>10% of the total</option>
+                      <option value={20}>20% of the total</option>
+                      <option value={25}>25% of the total</option>
+                      <option value={50}>50% of the total</option>
                     </select>
                   </div>
                   <span className="font-semibold tabular-nums text-emerald-800">£{money(deposit)}</span>
                 </div>
+                <p className="text-[11px] leading-snug text-slate-500">
+                  {vatEnabled
+                    ? "This percent is of the total, including VAT. It is not the VAT rate."
+                    : "This percent is of the total. It is not the VAT rate."}
+                </p>
 
                 <div className="space-y-1.5 pt-1">
                   <label htmlFor="deposit-covers" className="text-xs">

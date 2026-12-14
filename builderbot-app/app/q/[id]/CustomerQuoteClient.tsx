@@ -41,6 +41,7 @@ import TierChangeList from "@/components/quotes/TierChangeList";
 import VatTotals from "@/components/VatTotals";
 import PaymentSchedule from "@/components/quotes/PaymentSchedule";
 import { tierPriceCaption, vatPresentation } from "@/lib/vat.mjs";
+import { depositToBookText } from "@/lib/payment-schedule.mjs";
 import {
   CANCELLATION_NOT_ADVICE,
   CANCELLATION_STATEMENT,
@@ -423,6 +424,11 @@ export default function CustomerQuoteClient({
     vatNumber: activeProfile.vatNumber,
     businessRegistered: activeProfile.vatRegistered,
   });
+  const bookingLine = depositToBookText(
+    shownDeposit,
+    loadedQuote.depositPercent ?? 20,
+    vatView.charges
+  );
   const bank = bankInstruction(activeProfile);
   const contactPhone = activeProfile.phone || "";
   const contactEmail = activeProfile.email || "";
@@ -642,7 +648,7 @@ export default function CustomerQuoteClient({
                     {acceptanceLineForQuote(loadedQuote) || `Typed acceptance: ${loadedQuote.acceptedSignatureName || signatureName}`}
                   </span>
                   <span className="text-xs bg-emerald-700/80 px-3 py-1 rounded-lg font-semibold">
-                    Deposit Due: {formatGbp(loadedQuote.deposit)}
+                    {bookingLine}
                   </span>
                 </div>
                 <div className="mt-3">
@@ -652,6 +658,7 @@ export default function CustomerQuoteClient({
                     depositPercent={loadedQuote.depositPercent ?? 20}
                     depositCovers={loadedQuote.depositCovers}
                     stagePayments={loadedQuote.stagePayments}
+                    vatCharged={vatView.charges}
                   />
                 </div>
               </div>
@@ -979,6 +986,7 @@ export default function CustomerQuoteClient({
                   depositPercent={loadedQuote.depositPercent ?? 20}
                   depositCovers={loadedQuote.depositCovers}
                   stagePayments={loadedQuote.stagePayments}
+                  vatCharged={vatView.charges}
                 />
                 {pricedOn && <p>• {pricedOn}</p>}
               </div>
@@ -993,10 +1001,7 @@ export default function CustomerQuoteClient({
                   vatNumber={activeProfile.vatNumber}
                   businessRegistered={activeProfile.vatRegistered}
                 />
-                <div className="flex justify-between gap-3 pt-1 text-xs font-bold text-emerald-800">
-                  <span>Deposit due if accepted</span>
-                  <span className="tabular-nums">{printable.deposit}</span>
-                </div>
+                <p className="pt-1 text-xs font-bold leading-snug text-emerald-800">{bookingLine}</p>
               </div>
             </div>
 
@@ -1192,7 +1197,7 @@ export default function CustomerQuoteClient({
               <span>Created with <strong className="font-bold text-ink">{brand.name}</strong></span>
             </span>
             <span className="hidden sm:inline text-stone-300">·</span>
-            <span className="whitespace-nowrap text-clay-700 hover:underline">Free for UK trades →</span>
+            <span className="text-clay-700 hover:underline">{brand.foundingDetail}</span>
           </Link>
         </div>
       </div>
@@ -1241,7 +1246,7 @@ export default function CustomerQuoteClient({
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              By typing your name below, you accept quotation <strong>{loadedQuote.id}</strong> ({printable.total}) and the deposit of <strong>{printable.deposit}</strong>. This is a typed acceptance.
+              By typing your name below, you accept quotation <strong>{loadedQuote.id}</strong> ({printable.total}). {bookingLine}. This is a typed acceptance.
             </p>
             <PaymentSchedule
               variant="modal"
@@ -1249,6 +1254,7 @@ export default function CustomerQuoteClient({
               depositPercent={loadedQuote.depositPercent ?? 20}
               depositCovers={loadedQuote.depositCovers}
               stagePayments={loadedQuote.stagePayments}
+              vatCharged={vatView.charges}
             />
 
             {offeringChoice && (

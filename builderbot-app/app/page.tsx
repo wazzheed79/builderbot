@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { brand, configuredSiteUrl } from "@/lib/brand.mjs";
 import { OWN_PRICES_LINE } from "@/lib/price-memory.mjs";
-import FoundingOffer from "@/components/FoundingOffer";
 import HomeCtas from "@/components/HomeCtas";
 import HomeVoice from "@/components/HomeVoice";
 import VanWalkthroughModal from "@/components/VanWalkthroughModal";
@@ -85,7 +84,7 @@ const features = [
 const faqs = [
   {
     q: "Can I try it without signing up?",
-    a: "Yes. Tap Try it free. Type a job, or use a decorating, plumbing, or electrics example. You see Standard, Better, and Premium, and a preview of the customer page under the name Your Business Name. It is not saved, and you cannot send it, until you create a free account.",
+    a: "Yes. Tap Try free, sign up to send. Type a job, or use a decorating, plumbing, or electrics example. You see Standard, Better, and Premium, and a preview of the customer page under the name Your Business Name. It is not saved, and you cannot send it, until you create an account.",
   },
   {
     q: "What does Chuffed Quotes do?",
@@ -113,7 +112,7 @@ const faqs = [
   },
   {
     q: "Is it free?",
-    a: "Yes, during the beta, for UK trades. No card is taken, and paid plans are switched off. The first 100 people who join keep it free for 12 months.",
+    a: brand.foundingDetail,
   },
   {
     q: "Can it be printed?",
@@ -174,9 +173,8 @@ export default function Home() {
       <section className="bg-gradient-to-b from-paper via-white to-paper px-4 pb-10 pt-4 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8 lg:pb-20 lg:pt-14">
         <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-2 rounded-full border border-clay-200 bg-clay-50 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-clay-800 shadow-2xs">
-              <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
-              Free in beta for UK trades
+            <p className="rounded-2xl border border-clay-200 bg-clay-50 px-3.5 py-2 text-sm font-semibold leading-snug text-clay-900 shadow-2xs">
+              {brand.foundingDetail}
             </p>
             <h1 className="mt-3 text-[1.65rem] font-black leading-[1.15] tracking-tight text-ink sm:mt-4 sm:text-5xl sm:leading-[1.12]">
               Quote from the van in a couple of minutes. <span className="text-clay-700">Never lose another Sunday to paperwork.</span>
@@ -194,9 +192,9 @@ export default function Home() {
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
                 Try a quote with no account
               </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                No card needed — 100% free in beta
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                <span>{brand.foundingDetail}</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
@@ -284,7 +282,7 @@ export default function Home() {
                   <div className="space-y-1 text-xs text-stone-700">
                     <p>Subtotal (ex VAT) £850.00</p>
                     <p>VAT (20%) £170.00</p>
-                    <p className="font-semibold text-ink">Deposit 20% £204.00</p>
+                    <p className="font-semibold text-ink">Pay £204.00 to book (20% of total incl. VAT)</p>
                   </div>
                   <div className="text-left sm:text-right">
                     <span className="text-xs font-semibold uppercase text-stone-500">Total inc VAT</span>
@@ -427,22 +425,19 @@ export default function Home() {
 
       <section className="bg-ink px-4 py-16 text-paper sm:px-6 lg:px-8" aria-labelledby="cta-heading">
         <div className="mx-auto max-w-3xl">
-          <h2 id="cta-heading" className="text-3xl font-black tracking-tight">
-            Free in beta for UK trades
+          <h2 id="cta-heading" className="text-2xl font-black tracking-tight sm:text-3xl">
+            {brand.foundingDetail}
           </h2>
           <p className="mt-3 text-base leading-relaxed text-paper/90">
-            Try a quote with no account. Create a free account when you want it saved, with your
-            business name on it, and a link your customer can accept. No card.
+            Try a quote with no account. Create an account when you want it saved, with your
+            business name on it, and a link your customer can accept. No card is taken on this site today.
           </p>
-          <div className="mt-6">
-            <FoundingOffer />
-          </div>
           <HomeCtas tone="ink" />
           <Link
             href="/pricing"
             className="mt-4 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-paper underline decoration-white/40 underline-offset-4"
           >
-            Read the beta offer
+            Pricing
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
@@ -483,7 +478,7 @@ export default function Home() {
               Van demo
             </Link>
             <Link href="/pricing" className="inline-flex min-h-11 items-center hover:text-clay-800">
-              Free beta
+              Pricing
             </Link>
             <Link href="/feedback" className="inline-flex min-h-11 items-center hover:text-clay-800">
               Feedback
@@ -495,7 +490,7 @@ export default function Home() {
               Terms
             </Link>
           </nav>
-          <p>© 2026 {brand.name}. Free during the beta.</p>
+          <p>© 2026 {brand.name}. {brand.foundingDetail}</p>
         </div>
       </footer>
     </div>

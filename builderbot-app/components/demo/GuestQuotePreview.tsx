@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Clock, ShieldCheck, Wrench } from "lucide-react";
 import { formatGbp, preparePrintableQuote } from "@/lib/quote-print.mjs";
+import { depositToBookText } from "@/lib/payment-schedule.mjs";
 import VatTotals from "@/components/VatTotals";
 import { GUEST_PLACEHOLDER_BUSINESS } from "@/lib/guest-demo.mjs";
 import { choiceHelp } from "@/lib/tier-differences.mjs";
@@ -177,7 +178,7 @@ export default function GuestQuotePreview({ quote }: { quote: GuestPreviewQuote 
           <div className="space-y-1 text-xs text-stone-600">
             <p className="font-semibold text-stone-800">Payment terms on this preview</p>
             <p>
-              {quote.suggestedDepositPercent}% deposit ({printable.deposit}) would be asked when they accept.
+              {depositToBookText(chosen?.deposit ?? 0, quote.suggestedDepositPercent, false)} when they accept.
             </p>
             <p>No bank details are shown. Those are only added from your own settings, after a real quote is accepted.</p>
           </div>

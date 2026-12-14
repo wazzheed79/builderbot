@@ -8,7 +8,7 @@ Chuffed Quotes turns rough job notes into a professional, itemised quote. A trad
 
 The old addresses `tradematequotes.co.uk` and `www.tradematequotes.co.uk` permanently redirect (HTTP 308) to the same path on the live site. The product was previously called TradeMate, and before that BuilderBot. The GitHub repository is still named `builderbot`. The product name itself lives in `builderbot-app/lib/brand.mjs`.
 
-The app is in a free public beta for UK trades. Card payments are switched off. The first 100 people who join keep it free for 12 months.
+The first 100 users get 12 months free, even after beta ends. After that it's £9.99/month or £99/year. Card payments are switched off.
 
 ## Key features
 
@@ -165,6 +165,10 @@ Dates are the dates on the commits. The same history, in [Keep a Changelog](http
 ### 14 December 2026
 
 - An accepted quote is locked. The customer’s name, the date, and the version are shown on both the customer link and the tradesperson’s quote (“Accepted by Sarah Jenkins on 14 December 2026, version 1”). Changing it means a new version, which the customer has to accept again. Earlier versions stay available to the tradesperson. Accepting also shows a short 14-day cancellation note, and an optional tick if they want work to start inside those 14 days. That tick is shown to the tradesperson. Settings shows the same wording. It is not legal advice. Apply `builderbot-app/supabase/migrations/20261214120000_quote_acceptance_versions.sql` in the Supabase SQL editor only after you have said yes. Until then, a new version stays on this phone and the customer still sees the accepted quote.
+- Customer quotes say “Pay £204.00 to book (20% of total incl. VAT)” when VAT is charged, or “(20% of total)” when it is not, including the printout and the accept box. The quote editor calls that row “To book the job” and says the percent is of the total, not the VAT rate.
+- When no VAT is charged, customer paperwork shows one total and “No VAT charged (not VAT registered)”. It does not say “excluding VAT”. VAT registered quotes still show Subtotal (ex VAT), VAT (20%), and Total inc VAT.
+- The home page button says “Try free, sign up to send”. The separate Demo Mode link in the menu is gone. `/try` is still there.
+- The price is one sentence everywhere it is offered: “The first 100 users get 12 months free, even after beta ends. After that it's £9.99/month or £99/year.”
 
 ### 8 December 2026
 

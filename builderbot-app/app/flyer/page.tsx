@@ -131,12 +131,12 @@ export default function TradeFlyerPage() {
           {/* Call to Action & High-Contrast QR Code */}
           <div className="mt-2 p-5 rounded-2xl bg-slate-900 text-white border-2 border-amber-500 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left">
             <div className="space-y-1.5 flex-1">
-              <div className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-amber-400">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Free during the beta</span>
+              <div className="flex items-start gap-1.5 text-xs font-semibold leading-snug text-amber-300">
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>{brand.foundingDetail}</span>
               </div>
               <h4 className="text-lg font-black text-white leading-tight">
-                Scan with Phone Camera to Try Free:
+                Scan with your phone camera
               </h4>
               <p className="text-xs text-slate-300">
                 No app store download. Launches immediately on your mobile browser.
@@ -175,7 +175,7 @@ export default function TradeFlyerPage() {
           </div>
           <div className="border-r border-slate-300 pr-1">
             <span className="font-bold block text-clay-800">{brand.tagline}</span>
-            <span className="text-[9px] text-slate-500 truncate block">Free during the beta</span>
+            <span className="text-[9px] text-slate-500 block">{brand.foundingDetail}</span>
           </div>
           <div className="border-r border-slate-300 pr-1">
             <span className="font-bold block text-clay-800">{brand.shortName}</span>

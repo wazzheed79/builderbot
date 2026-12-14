@@ -16,7 +16,7 @@ export default function PrivacyPage() {
       <h1 className="mt-4 text-3xl font-black text-ink tracking-tight">Privacy notice</h1>
       <p className="mt-2 text-sm font-semibold text-stone-500">Last updated 30 October 2026</p>
       <p className="mt-3 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-4">
-        A plain-language notice for the free beta. It is not legal advice.
+        A plain-language notice. It is not legal advice. {brand.foundingDetail}
       </p>
 
       <div className="mt-8 space-y-6 text-sm text-stone-700 leading-relaxed">
