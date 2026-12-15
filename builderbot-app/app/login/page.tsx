@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
@@ -72,8 +72,39 @@ export default function LoginPage() {
   );
   const googleMessage = googleError ?? googleReturnError;
 
+  const googleStartedAt = useRef(0);
+
+  // In the installed app, Google opens in a window over the app. Closing that
+  // window (the X) never comes back through /auth/callback, so this page has to
+  // notice it is showing again and free the button. A browser Back to this page
+  // (restored from the back/forward cache) is handled the same way.
+  useEffect(() => {
+    if (!googleBusy) return;
+    const release = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - googleStartedAt.current < 1000) return;
+      setGoogleBusy(false);
+      setGoogleError(googleErrorMessage("cancelled"));
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) release();
+    };
+    document.addEventListener("visibilitychange", release);
+    window.addEventListener("focus", release);
+    window.addEventListener("pageshow", onPageShow);
+    // If nothing has happened after 20 seconds, let them tap again.
+    const timer = window.setTimeout(() => setGoogleBusy(false), 20000);
+    return () => {
+      document.removeEventListener("visibilitychange", release);
+      window.removeEventListener("focus", release);
+      window.removeEventListener("pageshow", onPageShow);
+      window.clearTimeout(timer);
+    };
+  }, [googleBusy]);
+
   const handleGoogle = async () => {
     setGoogleError(null);
+    googleStartedAt.current = Date.now();
     setGoogleBusy(true);
     const next = new URLSearchParams(window.location.search).get("next");
     const error = await startGoogleSignIn(googleRedirectUrl(window.location.origin, next));
