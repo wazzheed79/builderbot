@@ -164,6 +164,7 @@ Dates are the dates on the commits. The same history, in [Keep a Changelog](http
 
 ### 15 December 2026
 
+- Google sign-in: closing Google's window in the installed phone app no longer leaves the button stuck. The sign-in page frees it and says the sign-in was cancelled.
 - Continue with Google on sign-in, hidden until `NEXT_PUBLIC_GOOGLE_SIGNIN=on` is set in Vercel after Google is switched on in Supabase. A try-out quote survives the Google round trip, a cancelled sign-in comes back to `/login` with a plain message, and in-app browsers are told to open Chrome or Safari. Email link and password sign-in are unchanged.
 ### 14 December 2026
 
