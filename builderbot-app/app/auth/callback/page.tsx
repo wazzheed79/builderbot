@@ -7,6 +7,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase";
 import { isRecoveryLink, readAuthCallback } from "@/lib/auth-callback";
 import { pathAfterAuth } from "@/lib/guest-demo.mjs";
+import { googleErrorCode, googleNextPath, isGoogleCallback } from "@/lib/google-sign-in.mjs";
 import { AlertCircle } from "lucide-react";
 
 type FinishResult = { ok: true } | { ok: false; message: string };
@@ -66,13 +67,24 @@ export default function AuthCallbackPage() {
     const hash = window.location.hash;
     void finishSignIn(search, hash).then((result) => {
       if (cancelled) return;
+      const fromGoogle = isGoogleCallback(search);
       if (result.ok) {
         // A password reset email lands here too. Send it to the new-password page.
         router.replace(
           isRecoveryLink(search, hash)
             ? "/reset-password"
-            : pathAfterAuth("/dashboard", window.localStorage)
+            : fromGoogle
+              ? pathAfterAuth(googleNextPath(search), window.localStorage)
+              : pathAfterAuth("/dashboard", window.localStorage)
         );
+        return;
+      }
+      if (fromGoogle) {
+        // Cancelled or failed on Google's side: back to sign in, with a plain message there.
+        const params = new URLSearchParams({ google_error: googleErrorCode(search, hash) });
+        const next = googleNextPath(search);
+        if (next) params.set("next", next);
+        router.replace(`/login?${params.toString()}`);
         return;
       }
       setMessage(result.message);

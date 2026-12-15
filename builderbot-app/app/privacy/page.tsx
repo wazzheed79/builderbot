@@ -36,7 +36,8 @@ export default function PrivacyPage() {
             You can save customers, quotes, prices, a price list, site photos, and your business details. Until
             you sign in, quotes stay in this browser. A price list is kept only on your account after you sign in.
             Signed-in data is stored in Supabase, in the EU (London) region, so you can open it on another phone.
-            The website is hosted on Vercel.
+            The website is hosted on Vercel. If you choose Continue with Google, Google shares your name and email
+            address with us so you can sign in. We do not get your Google password.
           </p>
         </section>
         <section>

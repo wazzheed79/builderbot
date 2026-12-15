@@ -71,6 +71,36 @@ export function getSupabase(): SupabaseClient | null {
   return clientInstance;
 }
 
+/**
+ * Start Google sign-in. Uses the PKCE (code) flow for Google only: the
+ * app-wide client stays on the implicit flow that email links rely on.
+ * This short-lived client shares the same storage key, so it saves the code
+ * verifier where /auth/callback's exchangeCodeForSession looks for it.
+ * Returns an error message, or null once the browser is on its way to Google.
+ */
+export async function startGoogleSignIn(redirectTo: string): Promise<string | null> {
+  if (!isSupabaseConfigured() || !supabaseUrl || !supabaseAnonKey) {
+    return "Sign-in is not set up on this site yet.";
+  }
+  const pkce = createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      flowType: "pkce",
+      detectSessionInUrl: false,
+      autoRefreshToken: false,
+      persistSession: true,
+    },
+  });
+  const { error } = await pkce.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo,
+      // Lets someone on a shared phone pick which Google account to use.
+      queryParams: { prompt: "select_account" },
+    },
+  });
+  return error ? error.message : null;
+}
+
 export async function getAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   const sb = getSupabase();
