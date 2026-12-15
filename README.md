@@ -162,6 +162,9 @@ A longer click-by-click list for a first deploy is in [BETA_SETUP.md](BETA_SETUP
 
 Dates are the dates on the commits. The same history, in [Keep a Changelog](https://keepachangelog.com/) form, is in [CHANGELOG.md](CHANGELOG.md).
 
+### 15 December 2026
+
+- Continue with Google on sign-in, hidden until `NEXT_PUBLIC_GOOGLE_SIGNIN=on` is set in Vercel after Google is switched on in Supabase. A try-out quote survives the Google round trip, a cancelled sign-in comes back to `/login` with a plain message, and in-app browsers are told to open Chrome or Safari. Email link and password sign-in are unchanged.
 ### 14 December 2026
 
 - Home page: three real phone screenshots of the app (quote builder, customer quote, choosing a price) with sample data labelled as not real.
