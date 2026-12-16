@@ -6,6 +6,10 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ## [Unreleased]
 
+### Changed
+
+- Only the business name is needed before a quote can be saved or sent. Your name, address, phone number, and email in Settings are now optional (they were all required, so Settings would not save without them). Where a quote is blocked for a missing name, there is now a box to type the business name right there and a Save name button, instead of a trip to Settings. Blank contact details are left off the customer quote and invoice. No database migration.
+
 ### Fixed
 
 - Tapping Stop while talking no longer throws away the words still shown in grey. On the home page, the try-it page, and the quote builder, those words are now added to the notes when you stop, and nothing is added twice. The try-it page no longer keeps saying "Listening" after Stop. Found in a TestMyBuild phone test. No database migration.
