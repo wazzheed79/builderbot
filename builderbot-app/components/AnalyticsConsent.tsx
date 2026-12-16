@@ -47,11 +47,20 @@ export default function AnalyticsConsentBanner() {
     rememberConsent(next);
   };
 
+  // On the home page the bar sits at the foot of the screen, out of the way of the first screen.
+  // Other pages have their own bars at the foot (the try-it sign-up, the phone tab bar), so it
+  // goes back to a strip at the top there and never covers them.
+  const atFoot = pathname === "/";
+
   return (
     <div
       role="region"
       aria-label="Usage counts"
-      className="no-print fixed inset-x-0 bottom-0 z-[60] border-t border-stone-200 bg-white/95 px-3 py-2 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-3"
+      className={
+        atFoot
+          ? "no-print fixed inset-x-0 bottom-0 z-[60] border-t border-stone-200 bg-white/95 px-3 py-2 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-3"
+          : "no-print border-b border-stone-200 bg-white px-3 py-2 sm:px-4 sm:py-3"
+      }
     >
       <div className="mx-auto flex w-full max-w-3xl items-center gap-2 sm:gap-3">
         <p className="min-w-0 flex-1 text-xs leading-snug text-stone-700 sm:text-sm">

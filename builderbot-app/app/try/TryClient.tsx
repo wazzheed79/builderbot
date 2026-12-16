@@ -395,7 +395,7 @@ export default function TryClient() {
               }}
               className="mt-4 inline-flex min-h-14 w-full items-center justify-center rounded-xl bg-white px-4 text-base font-extrabold text-ink"
             >
-              {signedIn ? "Open it in the quote builder" : "Create a free account"}
+              {signedIn ? "Open it in the quote builder" : "Sign up free to send this quote"}
             </Link>
             {!signedIn && (
               <p className="mt-3 text-xs leading-relaxed text-white/80">
@@ -416,7 +416,7 @@ export default function TryClient() {
               }}
               className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-white px-4 text-base font-extrabold text-ink"
             >
-              {signedIn ? "Open it in the quote builder" : "Create a free account"}
+              {signedIn ? "Open it in the quote builder" : "Sign up free to send this quote"}
             </Link>
           </div>
         </div>
