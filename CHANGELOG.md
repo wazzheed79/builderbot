@@ -6,6 +6,17 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ## [Unreleased]
 
+### Fixed
+
+- A try-out restored from earlier could show one job's title with another job's Standard, Better, and Premium points (a radiator title with leaking-tap points). Saved try-outs no longer keep their own tier points; they are rebuilt from that quote's title, scope, and lines, so they always match. Try-outs saved by the old version are dropped once.
+- The homepage sample quote's caption was hidden under the rough-notes cover and looked cut off. It now sits below the quote. On a phone the notes cover is skipped, because the quote is taller than the screen and the cover read as an empty card.
+- /signup, /sign-up, and /register go to the sign-in page instead of a not-found page.
+
+### Changed
+
+- AI drafts say where material prices come from: typical UK trade-counter prices, not a supplier quote, and quantities may include a little extra for cuts and waste. The AI is asked to say so in the line when it adds extra (for example "Floor tiles, 9 m² (8 m² plus about 10% for cuts)").
+- The homepage sample says it is from a VAT-registered trade, and that a quote from someone who is not VAT registered shows one total with no VAT charged. No database migration.
+
 ### Changed
 
 - An expired quote no longer offers Send a reminder, so you are not prompted to chase a dead job. It uses the quote's own valid-for days, or the Settings default for an older quote.

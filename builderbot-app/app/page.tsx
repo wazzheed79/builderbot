@@ -281,7 +281,8 @@ export default function Home() {
               </div>
 
               <div className="relative space-y-6 p-4 sm:p-8">
-                <div className="demo-notes pointer-events-none absolute inset-0 z-10 flex flex-col justify-center gap-3 bg-[#fffdf8] p-5 sm:p-8">
+                {/* Phones skip the notes cover: the quote is taller than the screen, so the cover read as an empty card. */}
+                <div className="demo-notes pointer-events-none absolute inset-0 z-10 hidden flex-col justify-center gap-3 bg-[#fffdf8] p-5 sm:flex sm:p-8">
                   <p className="text-xs font-bold uppercase tracking-wider text-clay-800">Spoken in the van</p>
                   <p className="demo-line text-base font-medium text-ink">En-suite shower needs replacing.</p>
                   <p className="demo-line text-base font-medium text-ink">New thermostatic bar shower and a heated towel rail.</p>
@@ -346,12 +347,13 @@ export default function Home() {
                   </div>
                   <span className="shrink-0 rounded bg-emerald-100/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">They type their name</span>
                 </div>
-
-                <p className="text-xs leading-relaxed text-stone-600">
-                  This sample is one price. On a real quote you can also offer Standard, Better, and Premium,
-                  and the customer picks one. Sarah Jenkins and Premier Trade Services are not real.
-                </p>
               </div>
+              {/* Outside the area the rough notes cover, so it is never hidden or cut off. */}
+              <p className="border-t border-stone-200 px-4 py-3 text-xs leading-relaxed text-stone-600 sm:px-8">
+                This sample is one price, from a VAT-registered trade. If you are not VAT registered,
+                your quote shows one total and says no VAT is charged. You can also offer Standard,
+                Better, and Premium. Sarah Jenkins and Premier Trade Services are not real.
+              </p>
             </div>
             </div>
           </figure>

@@ -5,7 +5,13 @@ import { manifestRewrites } from "./lib/pwa-manifest.mjs";
 
 const nextConfig: NextConfig = {
   async redirects() {
-    return legacyRedirects();
+    return [
+      ...legacyRedirects(),
+      // People guess these. Sign-up and sign-in share one page.
+      { source: "/signup", destination: "/login", permanent: false },
+      { source: "/sign-up", destination: "/login", permanent: false },
+      { source: "/register", destination: "/login", permanent: false },
+    ];
   },
   async rewrites() {
     return manifestRewrites();

@@ -77,7 +77,7 @@ import {
 import { deleteCloudQuote, getAuthHeaders, syncQuoteToCloud } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { loadPriceList, rememberLinePrice } from "@/lib/price-memory";
-import { pricingMemoryForQuote } from "@/lib/price-memory.mjs";
+import { pricingMemoryForQuote, MATERIAL_PRICES_LINE } from "@/lib/price-memory.mjs";
 import { buildChoiceOptions } from "@/lib/quote-options.mjs";
 import { tierChangesFromOptions } from "@/lib/tier-differences.mjs";
 import TierChangeList from "@/components/quotes/TierChangeList";
@@ -884,7 +884,7 @@ export default function QuotesClient() {
               ? fromList === 1
                 ? "1 line is from your price list. Check the quantities before you send it."
                 : `${fromList} lines are from your price list. Check the quantities before you send it.`
-              : "Suggested prices are in. Change anything that does not look right before you send it."
+              : `Suggested prices are in. ${MATERIAL_PRICES_LINE}`
             : data.notice ||
                 "Rough estimate. Change every price before you send it."
         );
