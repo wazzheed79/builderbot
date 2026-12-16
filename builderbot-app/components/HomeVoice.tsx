@@ -29,6 +29,7 @@ interface SpeechRecognitionInstance {
   lang: string;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
   onresult: ((event: SpeechRecognitionEvent) => void) | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
@@ -66,6 +67,8 @@ export default function HomeVoice() {
   const { user, loading } = useAuth();
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const appliedSpeechRef = useRef("");
+  const interimRef = useRef("");
+  const stoppedRef = useRef(true);
   const [notes, setNotes] = useState("");
   const [interim, setInterim] = useState("");
   const [recording, setRecording] = useState(false);
@@ -85,6 +88,7 @@ export default function HomeVoice() {
     recognition.interimResults = true;
     recognition.lang = "en-GB";
     recognition.onresult = (event: SpeechRecognitionEvent) => {
+      if (stoppedRef.current) return;
       const results: { isFinal: boolean; transcript: string }[] = [];
       for (let i = 0; i < event.results.length; i++) {
         results.push({
@@ -94,6 +98,7 @@ export default function HomeVoice() {
       }
       const next = applyRecognitionResults(appliedSpeechRef.current, results);
       appliedSpeechRef.current = next.appliedFinals;
+      interimRef.current = next.interim;
       setInterim(next.interim);
       if (next.delta) {
         setNotes((prev) => appendSpokenText(prev, next.delta, 2000));
@@ -117,7 +122,13 @@ export default function HomeVoice() {
       return;
     }
     if (recording) {
-      recognitionRef.current.stop();
+      // Keep the words still in grey. Abort so a late result is not added twice.
+      const pending = interimRef.current;
+      stoppedRef.current = true;
+      if (recognitionRef.current.abort) recognitionRef.current.abort();
+      else recognitionRef.current.stop();
+      if (pending) setNotes((prev) => appendSpokenText(prev, pending, 2000));
+      interimRef.current = "";
       setRecording(false);
       setInterim("");
       setHint("Stopped. Read the notes, then build the quote.");
@@ -125,6 +136,8 @@ export default function HomeVoice() {
     }
     try {
       appliedSpeechRef.current = "";
+      interimRef.current = "";
+      stoppedRef.current = false;
       setInterim("");
       recognitionRef.current.start();
       setRecording(true);
