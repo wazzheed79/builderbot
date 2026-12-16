@@ -1,5 +1,7 @@
 /** View labels and reminder timing. Shared by the app and the tests. */
 
+import { calculateQuoteExpiry, effectiveValidityDays } from "./quote-rules.mjs";
+
 export const DEFAULT_REMINDER_DAYS = 3;
 
 /**
@@ -13,12 +15,30 @@ export function viewLabel(quote) {
 }
 
 /**
- * A sent quote that is still waiting after the reminder window.
- * @param {{ status?: string, sentAt?: string, createdAt?: string, reminderAfterDays?: number }} quote
+ * True once the quote's valid-for days have run out. A quote with no created date never expires here.
+ * @param {{ createdAt?: string, validityDays?: unknown }} quote
  * @param {Date} [now]
+ * @param {unknown} [profileValidityDays]
  */
-export function reminderDue(quote, now = new Date()) {
+export function quoteHasExpired(quote, now = new Date(), profileValidityDays) {
+  if (!quote?.createdAt) return false;
+  return calculateQuoteExpiry(
+    quote.createdAt,
+    effectiveValidityDays(quote, profileValidityDays),
+    now.getTime()
+  ).isExpired;
+}
+
+/**
+ * A sent quote that is still waiting after the reminder window.
+ * An expired quote is a dead job, so it never asks for a reminder.
+ * @param {{ status?: string, sentAt?: string, createdAt?: string, reminderAfterDays?: number, validityDays?: unknown }} quote
+ * @param {Date} [now]
+ * @param {unknown} [profileValidityDays] the business default, for older quotes with no figure of their own
+ */
+export function reminderDue(quote, now = new Date(), profileValidityDays) {
   if (!quote || (quote.status !== "Sent" && quote.status !== "Viewed")) return false;
+  if (quoteHasExpired(quote, now, profileValidityDays)) return false;
   const days = Number(quote.reminderAfterDays) > 0 ? Number(quote.reminderAfterDays) : DEFAULT_REMINDER_DAYS;
   const start = new Date(quote.sentAt || quote.createdAt || "").getTime();
   if (Number.isNaN(start)) return false;

@@ -1489,7 +1489,7 @@ export default function QuotesClient() {
               #{activeQuoteId}
             </span>
           )}
-          {openQuote && <QuoteFollowUp quote={openQuote} companyName={profile.companyName} />}
+          {openQuote && <QuoteFollowUp quote={openQuote} companyName={profile.companyName} alwaysOfferClose />}
         </div>
       </div>
 

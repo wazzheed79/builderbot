@@ -8,6 +8,8 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ### Changed
 
+- An expired quote no longer offers Send a reminder, so you are not prompted to chase a dead job. It uses the quote's own valid-for days, or the Settings default for an older quote.
+- An open quote can be closed as lost in one tap. Next to Send a reminder there is They said no, and on the quote itself it is there as soon as the quote is sent. It asks once ("Close this quote as lost? No more reminders.") and then marks the quote Declined with the note "Marked as lost by the trade", so it leaves the pending total and the reminders. If the customer opens the link later, they see it as declined. No database migration.
 - Only the business name is needed before a quote can be saved or sent. Your name, address, phone number, and email in Settings are now optional (they were all required, so Settings would not save without them). Where a quote is blocked for a missing name, there is now a box to type the business name right there and a Save name button, instead of a trip to Settings. Blank contact details are left off the customer quote and invoice. No database migration.
 
 ### Fixed
