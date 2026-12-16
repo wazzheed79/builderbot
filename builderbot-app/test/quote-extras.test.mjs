@@ -46,3 +46,25 @@ test("remembered prices replace a similar line and mark it as the usual price", 
   assert.equal(untouched.rate, 220);
   assert.equal(untouched.usualPrice, false);
 });
+
+test("an expired quote never asks for a reminder (TestMyBuild, 16 Dec 2026)", async () => {
+  const { reminderDue, quoteHasExpired } = await import("../lib/quote-follow.mjs");
+  const createdAt = "2026-11-01T09:00:00Z";
+  const sentAt = createdAt;
+  const inside = new Date("2026-11-10T09:00:00Z");
+  const after = new Date("2026-12-10T09:00:00Z");
+  assert.equal(reminderDue({ status: "Sent", sentAt, createdAt, validityDays: 30 }, inside), true);
+  assert.equal(reminderDue({ status: "Sent", sentAt, createdAt, validityDays: 30 }, after), false);
+  assert.equal(quoteHasExpired({ createdAt, validityDays: 30 }, after), true);
+  // Older quote with no figure of its own uses the business default.
+  assert.equal(reminderDue({ status: "Viewed", sentAt, createdAt }, after, 60), true);
+  assert.equal(quoteHasExpired({ sentAt }, after), false);
+});
+
+test("the trade can close an open quote as lost in one tap from the reminder", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../components/quotes/QuoteFollowUp.tsx", import.meta.url), "utf8");
+  assert.match(src, /They said no/);
+  assert.match(src, /updateQuoteStatus\(quote\.id, "Rejected", \{ reason: MARKED_LOST_REASON \}\)/);
+  assert.match(src, /!quoteHasExpired\(/);
+});

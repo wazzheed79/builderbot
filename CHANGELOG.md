@@ -6,6 +6,11 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ## [Unreleased]
 
+### Changed
+
+- An expired quote no longer offers Send a reminder, so you are not prompted to chase a dead job. It uses the quote's own valid-for days, or the Settings default for an older quote.
+- An open quote can be closed as lost in one tap. Next to Send a reminder there is They said no, and on the quote itself it is there as soon as the quote is sent. It asks once ("Close this quote as lost? No more reminders.") and then marks the quote Declined with the note "Marked as lost by the trade", so it leaves the pending total and the reminders. If the customer opens the link later, they see it as declined. No database migration.
+
 ### Fixed
 
 - Tapping Stop while talking no longer throws away the words still shown in grey. On the home page, the try-it page, and the quote builder, those words are now added to the notes when you stop, and nothing is added twice. The try-it page no longer keeps saying "Listening" after Stop. Found in a TestMyBuild phone test. No database migration.

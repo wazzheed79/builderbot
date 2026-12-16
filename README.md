@@ -164,6 +164,7 @@ Dates are the dates on the commits. The same history, in [Keep a Changelog](http
 
 ### 16 December 2026
 
+- No reminder prompt on an expired quote, and a one-tap They said no that closes an open quote as lost.
 - Stop no longer loses the last words you said (home page, try-it page, quote builder), and the try-it page stops saying Listening after Stop.
 - The home page sample quote no longer flashes an empty panel, and the try-it small print is one short paragraph.
 - Shorter home page first screen: headline, one line, and one Try a quote button, with the van demo and sign-up as links, the 12-months-free offer as one small line, and the talk-or-type box straight under it. The usage counts choice moved to a bar at the foot of the screen. Prompted by a TestMyBuild phone test.
