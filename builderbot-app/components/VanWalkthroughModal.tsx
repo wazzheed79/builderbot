@@ -6,7 +6,7 @@ import VanWalkthrough from "./VanWalkthrough";
 
 interface VanWalkthroughModalProps {
   buttonText?: string;
-  variant?: "hero" | "compact" | "banner";
+  variant?: "hero" | "compact" | "banner" | "link";
 }
 
 const FOCUSABLE =
@@ -91,6 +91,19 @@ export default function VanWalkthroughModal({
               Recorded voice. Tap to play.
             </span>
           </span>
+        </button>
+      )}
+
+      {variant === "link" && (
+        <button
+          type="button"
+          onClick={(event) => open(event.currentTarget)}
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-clay-800 underline decoration-clay-300 underline-offset-4 hover:decoration-clay-700"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+        >
+          <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+          <span>{buttonText}</span>
         </button>
       )}
 
