@@ -12,6 +12,11 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ### Fixed
 
+- On the try-it page, the usage counts bar no longer covers the sign-up bar at the foot of the screen. The bar is only at the foot of the screen on the home page; on every other page it is a strip at the top again, so it never covers the try-it sign-up bar or the phone tab bar.
+- After a try-out quote it is now plain that signing up is how you send it. The sign-up buttons say "Sign up free to send this quote". Under the preview's greyed-out Accept ("Your customer taps Accept here") a line says it is a preview and links to Sign up free to send it. Found in an owner test on the Vercel preview. No database migration.
+
+### Fixed
+
 - Tapping Stop while talking no longer throws away the words still shown in grey. On the home page, the try-it page, and the quote builder, those words are now added to the notes when you stop, and nothing is added twice. The try-it page no longer keeps saying "Listening" after Stop. Found in a TestMyBuild phone test. No database migration.
 - The home page sample quote no longer shows an empty panel. The rough notes are readable from the first moment and the finished quote is on screen for most of each loop.
 
