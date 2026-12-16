@@ -39,6 +39,7 @@ import {
   CANCELLATION_TERMS,
   EARLY_START_LABEL,
 } from "@/lib/quote-version.mjs";
+import EmailTypoHint from "@/components/EmailTypoHint";
 
 export default function SettingsPage() {
   const [profile, setProfile] = useState<BusinessProfile>(() => getBusinessProfile());
@@ -389,6 +390,7 @@ export default function SettingsPage() {
                   className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-clay-600 text-sm font-medium"
                 />
               </div>
+              <EmailTypoHint email={profile.email} onFix={(fixed) => handleChange("email", fixed)} />
             </div>
 
             <div>

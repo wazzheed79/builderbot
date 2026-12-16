@@ -23,6 +23,7 @@ import {
   deleteCustomer,
 } from "@/lib/storage";
 import { useClientReady, useCustomerList, useQuoteList } from "@/lib/live-store";
+import EmailTypoHint from "@/components/EmailTypoHint";
 
 export default function CustomersPage() {
   const ready = useClientReady();
@@ -334,6 +335,7 @@ export default function CustomersPage() {
                     placeholder="e.g. sarah@example.com"
                     className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600"
                   />
+                  <EmailTypoHint email={email} onFix={setEmail} />
                 </div>
               </div>
 

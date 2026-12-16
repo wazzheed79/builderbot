@@ -78,6 +78,8 @@ import { deleteCloudQuote, getAuthHeaders, syncQuoteToCloud } from "@/lib/supaba
 import { useAuth } from "@/components/AuthProvider";
 import { loadPriceList, rememberLinePrice } from "@/lib/price-memory";
 import { pricingMemoryForQuote } from "@/lib/price-memory.mjs";
+import EmailTypoHint from "@/components/EmailTypoHint";
+import { suggestEmailFix } from "@/lib/email-typo.mjs";
 import { buildChoiceOptions } from "@/lib/quote-options.mjs";
 import { tierChangesFromOptions } from "@/lib/tier-differences.mjs";
 import TierChangeList from "@/components/quotes/TierChangeList";
@@ -1230,6 +1232,15 @@ export default function QuotesClient() {
 
   const sendByEmail = async () => {
     if (sharing) return;
+    // Stop before saving if the customer's email looks like a slip (gamil.com).
+    const emailFix = suggestEmailFix(clientEmail);
+    if (emailFix) {
+      triggerToast(`Check the customer's email. Did you mean ${emailFix}?`);
+      const box = document.getElementById("client-email");
+      box?.scrollIntoView({ behavior: "smooth", block: "center" });
+      box?.focus();
+      return;
+    }
     setSharing(true);
     setShareKind("email");
     try {
@@ -1977,8 +1988,10 @@ export default function QuotesClient() {
                       placeholder="e.g. jane@example.com"
                       value={clientEmail}
                       onChange={(e) => setClientEmail(e.target.value)}
+                      aria-describedby={suggestEmailFix(clientEmail) ? "client-email-typo" : undefined}
                       className="min-h-12 w-full rounded-lg border border-slate-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-clay-700"
                     />
+                    <EmailTypoHint id="client-email-typo" email={clientEmail} onFix={setClientEmail} />
                     <p className="mt-1 text-xs text-slate-500">Saved to Customers when you save or send.</p>
                   </div>
                   <div className="sm:col-span-2">
