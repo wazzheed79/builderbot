@@ -17,7 +17,7 @@ import {
 import SpeechGhostField from "@/components/SpeechGhostField";
 import { HOME_NOTES_KEY } from "@/lib/home-notes";
 import { getSavedPricingMemory } from "@/lib/storage";
-import { OWN_PRICES_LINE, TRY_PRICES_NOTE } from "@/lib/price-memory.mjs";
+import { MATERIAL_PRICES_LINE, OWN_PRICES_LINE, TRY_PRICES_NOTE } from "@/lib/price-memory.mjs";
 import { appendSpokenText, applyRecognitionResults } from "@/lib/speech-draft.mjs";
 
 interface SpeechRecognitionResultItem {
@@ -363,7 +363,7 @@ export default function TryClient() {
             <p className="rounded-xl border border-clay-200 bg-clay-50 px-3 py-3 text-sm font-semibold text-clay-900">
               {/^(rough estimate|ai draft)\b/i.test(quote.notice.trim())
                 ? quote.notice
-                : `${quote.estimateOnly ? "Rough estimate. " : "AI draft. "}${quote.notice}`}
+                : `${quote.estimateOnly ? "Rough estimate. " : "AI draft. "}${quote.notice} ${MATERIAL_PRICES_LINE}`}
             </p>
           )}
           <GuestQuotePreview quote={quote} />

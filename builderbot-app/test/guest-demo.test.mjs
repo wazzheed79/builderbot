@@ -196,3 +196,35 @@ test("the guest route is limited and does not save, and signed-in quoting still 
   assert.match(signedIn, /if \(apiKey && userId\)/);
   assert.doesNotMatch(signedIn, /guest-demo|\/api\/quote\/demo/);
 });
+
+test("a restored try-out's tier points match its own job (TestMyBuild, 16 Dec 2026)", async () => {
+  const { tierChangesFromOptions } = await import("../lib/tier-differences.mjs");
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+  // An older saved try-out: radiator title, but tier points from a leaking-tap job.
+  store.set("chuffed_guest_demo_v1", JSON.stringify({ v: 1, savedAt: new Date().toISOString(), title: "Living Room Radiator Replacement", items: sampleItems }));
+  assert.equal(readGuestDemoQuote(storage), null);
+  assert.equal(store.has("chuffed_guest_demo_v1"), false);
+
+  const payload = guestQuotePayload({
+    title: "Living Room Radiator Replacement",
+    scopeOfWork: "Replace one radiator in the living room.",
+    items: [
+      { id: "r1", description: "Double panel radiator 600 x 1000", type: "materials", quantity: 1, unitPrice: 120 },
+      { id: "r2", description: "Drain down, fit radiator, refill and bleed", type: "labor", quantity: 1, unitPrice: 180 },
+    ],
+    aiPowered: true,
+    tierChanges: {
+      standard: ["Leaking kitchen tap replaced", "Sink waste cleared"],
+      better: ["Quarter-turn tap", "New isolation valves"],
+      premium: ["Pull-out spray tap", "New sink trap and waste"],
+    },
+  });
+  assert.equal(writeGuestDemoQuote(storage, payload, new Date().toISOString()), true);
+  const saved = JSON.parse(store.get(GUEST_DEMO_STORAGE_KEY));
+  assert.equal("tierChanges" in saved, false);
+  const restored = readGuestDemoQuote(storage);
+  const points = JSON.stringify(tierChangesFromOptions(restored.options)).toLowerCase();
+  assert.match(points, /radiator/);
+  assert.doesNotMatch(points, /tap/);
+});

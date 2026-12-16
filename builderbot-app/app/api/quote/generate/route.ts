@@ -175,6 +175,7 @@ export async function POST(request: NextRequest) {
         (rememberedPrices
           ? "When the tradesperson's own prices are listed, use those rates and units for matching materials and jobs, and choose the quantities. "
           : "Materials at realistic trade supplier prices. ") +
+        "If a material quantity is more than the measured area or length because of cuts or waste, say so in that line's description, for example 'Floor tiles, 9 m² (8 m² plus about 10% for cuts)'. " +
         "Recommend a deposit % between 10 and 30 (default 20). " +
         "Every rate is the price before VAT. Do not add 20% VAT into the rate. " +
         "Keep the scope of works short: 2 to 4 plain sentences. " +

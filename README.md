@@ -164,6 +164,7 @@ Dates are the dates on the commits. The same history, in [Keep a Changelog](http
 
 ### 16 December 2026
 
+- Restored try-outs always show tier points for their own job. AI drafts say where material prices come from and show any waste allowance. The homepage sample caption is no longer hidden and explains VAT. /signup goes to sign-in.
 - No reminder prompt on an expired quote, and a one-tap They said no that closes an open quote as lost.
 - Only the business name is needed to send a quote, and it can be typed on the quote itself. Name, address, phone, and email in Settings are optional.
 - Try-it page: the usage counts bar no longer hides the sign-up bar, and the buttons and the preview's Accept say "Sign up free to send this quote".

@@ -122,6 +122,7 @@ export async function POST(request: NextRequest) {
         (ownRatesLine ||
           "Use realistic UK market rates in GBP (£): skilled labour should be £40-£65/hr or £220-£350/day. ") +
         "Materials at realistic trade supplier prices. " +
+        "If a material quantity is more than the measured area or length because of cuts or waste, say so in that line's description, for example 'Floor tiles, 9 m² (8 m² plus about 10% for cuts)'. " +
         "Recommend a deposit % between 10 and 30 (default 20). " +
         "Every rate is the price before VAT. Do not add 20% VAT into the rate. " +
         "CRITICAL: NEVER hallucinate or claim legal trade accreditations (such as Gas Safe or NICEIC) unless explicitly mentioned in the notes. " +

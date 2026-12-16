@@ -13,9 +13,10 @@ import {
   repairLineItem,
 } from "./quote-ai.mjs";
 import { buildChoiceOptions } from "./quote-options.mjs";
-import { tierChangesFromOptions } from "./tier-differences.mjs";
 
-export const GUEST_DEMO_STORAGE_KEY = "chuffed_guest_demo_v1";
+export const GUEST_DEMO_STORAGE_KEY = "chuffed_guest_demo_v2";
+/** v1 saved its own tier points, which could belong to another job. It is dropped on read. */
+const OLD_GUEST_DEMO_STORAGE_KEY = "chuffed_guest_demo_v1";
 export const GUEST_PLACEHOLDER_BUSINESS = "Your Business Name";
 export const GUEST_DAILY_LIMIT = 5;
 export const GUEST_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -161,7 +162,7 @@ function normalizeGuestDemo(parsed, nowMs) {
     aiPowered: row.aiPowered === true,
     notice: row.notice,
     notes: row.notes,
-    tierChanges: row.tierChanges,
+    // Tier points are rebuilt from this quote's own title and scope, so they always match the job.
   });
   if (!Array.isArray(payload.items) || payload.items.length === 0) return null;
   if (!Array.isArray(payload.options) || payload.options.length < 2) return null;
@@ -179,6 +180,13 @@ function normalizeGuestDemo(parsed, nowMs) {
  */
 export function readGuestDemoQuote(storage, nowMs = Date.now()) {
   if (!storage || typeof storage.getItem !== "function") return null;
+  if (typeof storage.removeItem === "function") {
+    try {
+      if (storage.getItem(OLD_GUEST_DEMO_STORAGE_KEY) !== null) storage.removeItem(OLD_GUEST_DEMO_STORAGE_KEY);
+    } catch {
+      // A private browser can refuse storage.
+    }
+  }
   let parsed = null;
   try {
     const raw = storage.getItem(GUEST_DEMO_STORAGE_KEY);
@@ -217,7 +225,6 @@ export function writeGuestDemoQuote(storage, payload, nowIso) {
     aiPowered: safe.aiPowered,
     estimateOnly: safe.estimateOnly,
     notice: safe.notice,
-    tierChanges: tierChangesFromOptions(safe.options),
   };
   const text = JSON.stringify(record);
   if (text.length > MAX_STORED_CHARS) return false;

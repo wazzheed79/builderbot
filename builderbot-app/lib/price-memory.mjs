@@ -10,6 +10,10 @@ export const PRICE_LIST_MAX_RATE = 50000;
 export const OWN_PRICES_LINE =
   "Set your day rate and prices once, and every quote uses them. The AI just does the quantities and the paperwork.";
 
+/** Where AI material prices come from. Shown with an AI draft or rough estimate. */
+export const MATERIAL_PRICES_LINE =
+  "Material prices are typical UK trade-counter prices, not a supplier quote, and quantities may include a little extra for cuts and waste. Check them before you send.";
+
 export const TRY_PRICES_NOTE =
   "This try-out does not save a price list, and it uses example prices until you sign in.";
 
