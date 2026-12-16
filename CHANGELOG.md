@@ -6,6 +6,15 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ## [Unreleased]
 
+### Fixed
+
+- Tapping Stop while talking no longer throws away the words still shown in grey. On the home page, the try-it page, and the quote builder, those words are now added to the notes when you stop, and nothing is added twice. The try-it page no longer keeps saying "Listening" after Stop. Found in a TestMyBuild phone test. No database migration.
+- The home page sample quote no longer shows an empty panel. The rough notes are readable from the first moment and the finished quote is on screen for most of each loop.
+
+### Changed
+
+- The try-it page's small print under Build my quote is one short paragraph: example prices until you save your own, and a link to work out your day rate. The daily-limit message still shows if the limit is reached.
+
 ### Changed
 
 - The home page's first screen is much shorter, after a TestMyBuild tester found too much before they could do anything. On a phone it now shows the headline "Quote from the van in a couple of minutes.", one line ("Say the job, check the prices, send it on WhatsApp."), and one button, "Try a quote now. No sign-up." The van demo and Create a free account are text links under it. The 12-months-free offer is one small line that links to the pricing section, which keeps the full sentence. The hero checklist is gone, because the same points are in What you get and the questions. The talk-or-type box now sits straight under the button. The optional usage counts (PostHog) choice is a bar at the foot of the screen instead of a strip above the page, so it no longer pushes the page down. Accept and Decline are unchanged, and nothing is counted until Accept. No database migration.

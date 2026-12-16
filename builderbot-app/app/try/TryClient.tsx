@@ -41,6 +41,7 @@ interface SpeechRecognitionInstance {
   lang: string;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
   onresult: ((event: SpeechRecognitionEvent) => void) | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
@@ -57,6 +58,8 @@ export default function TryClient() {
   const signedIn = !loading && Boolean(user);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const appliedSpeechRef = useRef("");
+  const interimRef = useRef("");
+  const stoppedRef = useRef(true);
   const started = useRef(false);
   const resultRef = useRef<HTMLDivElement | null>(null);
   const signupCardRef = useRef<HTMLDivElement | null>(null);
@@ -132,6 +135,7 @@ export default function TryClient() {
     recognition.interimResults = true;
     recognition.lang = "en-GB";
     recognition.onresult = (event: SpeechRecognitionEvent) => {
+      if (stoppedRef.current) return;
       const results: { isFinal: boolean; transcript: string }[] = [];
       for (let i = 0; i < event.results.length; i++) {
         results.push({
@@ -141,6 +145,7 @@ export default function TryClient() {
       }
       const next = applyRecognitionResults(appliedSpeechRef.current, results);
       appliedSpeechRef.current = next.appliedFinals;
+      interimRef.current = next.interim;
       setInterim(next.interim);
       if (next.delta) {
         setNotes((prev) => appendSpokenText(prev, next.delta, GUEST_NOTES_MAX));
@@ -164,13 +169,22 @@ export default function TryClient() {
       return;
     }
     if (recording) {
-      recognitionRef.current.stop();
+      // Keep the words still in grey. Abort so a late result is not added twice.
+      const pending = interimRef.current;
+      stoppedRef.current = true;
+      if (recognitionRef.current.abort) recognitionRef.current.abort();
+      else recognitionRef.current.stop();
+      if (pending) setNotes((prev) => appendSpokenText(prev, pending, GUEST_NOTES_MAX));
+      interimRef.current = "";
       setRecording(false);
       setInterim("");
+      setHint("Stopped. Read the notes, then build the quote.");
       return;
     }
     try {
       appliedSpeechRef.current = "";
+      interimRef.current = "";
+      stoppedRef.current = false;
       setInterim("");
       recognitionRef.current.start();
       setRecording(true);
@@ -296,12 +310,7 @@ export default function TryClient() {
           {error}
         </p>
       )}
-      <div className="mt-4 space-y-2 text-sm leading-snug text-stone-600">
-        <p>
-          You get an itemised quote with Standard, Better, and Premium. Each price says what is
-          included, or what changes from the one below. You also see a preview of the page your
-          customer would open.
-        </p>
+      <div className="mt-4 text-sm leading-snug text-stone-600">
         {ownRates ? (
           <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 font-semibold text-emerald-950">
             Using your rates: £{ownRates.laborDayRate} a day, £{ownRates.laborHourlyRate} an hour.{" "}
@@ -310,20 +319,13 @@ export default function TryClient() {
             </Link>
           </p>
         ) : (
-          <>
-            <p className="text-stone-700">{OWN_PRICES_LINE}</p>
-            <p>
-              {TRY_PRICES_NOTE}{" "}
-              <Link href="/day-rate-calculator" className="font-bold text-clay-700 underline">
-                Work out your day rate
-              </Link>
-            </p>
-          </>
+          <p>
+            {TRY_PRICES_NOTE} {OWN_PRICES_LINE}{" "}
+            <Link href="/day-rate-calculator" className="font-bold text-clay-700 underline">
+              Work out your day rate
+            </Link>
+          </p>
         )}
-        <p>
-          A few free tries a day from this phone. Prices are a suggestion. You check them before
-          anyone else sees them.
-        </p>
       </div>
 
       {busy && !quote && (

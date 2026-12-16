@@ -158,6 +158,7 @@ interface SpeechRecognitionInstance {
   lang: string;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
   onresult: ((event: SpeechRecognitionEvent) => void) | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
@@ -232,6 +233,8 @@ export default function QuotesClient() {
   const [speechInterim, setSpeechInterim] = useState("");
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const appliedSpeechRef = useRef("");
+  const interimRef = useRef("");
+  const stoppedRef = useRef(true);
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [isExpanding, setIsExpanding] = useState(false);
@@ -648,6 +651,7 @@ export default function QuotesClient() {
         recognition.lang = "en-GB";
 
         recognition.onresult = (event: SpeechRecognitionEvent) => {
+          if (stoppedRef.current) return;
           const results: { isFinal: boolean; transcript: string }[] = [];
           for (let i = 0; i < event.results.length; i++) {
             results.push({
@@ -657,6 +661,7 @@ export default function QuotesClient() {
           }
           const next = applyRecognitionResults(appliedSpeechRef.current, results);
           appliedSpeechRef.current = next.appliedFinals;
+          interimRef.current = next.interim;
           setSpeechInterim(next.interim);
           if (next.delta) {
             setNotesInput((prev) => appendSpokenText(prev, next.delta));
@@ -684,13 +689,21 @@ export default function QuotesClient() {
     }
 
     if (isRecording) {
-      recognitionRef.current.stop();
+      // Keep the words still in grey. Abort so a late result is not added twice.
+      const pending = interimRef.current;
+      stoppedRef.current = true;
+      if (recognitionRef.current.abort) recognitionRef.current.abort();
+      else recognitionRef.current.stop();
+      if (pending) setNotesInput((prev) => appendSpokenText(prev, pending));
+      interimRef.current = "";
       setIsRecording(false);
       setSpeechInterim("");
-      triggerToast("Voice recording stopped.");
+      triggerToast("Stopped. Your words are in the notes.");
     } else {
       try {
         appliedSpeechRef.current = "";
+        interimRef.current = "";
+        stoppedRef.current = false;
         setSpeechInterim("");
         recognitionRef.current.start();
         setIsRecording(true);
