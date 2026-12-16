@@ -295,11 +295,10 @@ export default function SettingsPage() {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Owner / Contractor Name *
+                Your name (optional)
               </label>
               <input
                 type="text"
-                required
                 value={profile.ownerName}
                 onChange={(e) => handleChange("ownerName", e.target.value)}
                 placeholder="e.g. Mark Robinson"
@@ -339,11 +338,10 @@ export default function SettingsPage() {
 
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Business / Workshop Address *
+                Business address (optional)
               </label>
               <input
                 type="text"
-                required
                 value={profile.address}
                 onChange={(e) => handleChange("address", e.target.value)}
                 placeholder="e.g. Unit 3, Oakwood Trade Centre, Bristol, BS8 1AB"
@@ -363,13 +361,12 @@ export default function SettingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Phone Number *
+                Phone number (optional)
               </label>
               <div className="relative">
                 <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                 <input
                   type="text"
-                  required
                   value={profile.phone}
                   onChange={(e) => handleChange("phone", e.target.value)}
                   placeholder="+44 7700 900000"
@@ -380,13 +377,12 @@ export default function SettingsPage() {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Email Address *
+                Email address (optional)
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                 <input
                   type="email"
-                  required
                   value={profile.email}
                   onChange={(e) => handleChange("email", e.target.value)}
                   placeholder="quotes@company.co.uk"

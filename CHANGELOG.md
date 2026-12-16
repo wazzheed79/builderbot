@@ -6,6 +6,10 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ## [Unreleased]
 
+### Changed
+
+- Only the business name is needed before a quote can be saved or sent. Your name, address, phone number, and email in Settings are now optional (they were all required, so Settings would not save without them). Where a quote is blocked for a missing name, there is now a box to type the business name right there and a Save name button, instead of a trip to Settings. Blank contact details are left off the customer quote and invoice. No database migration.
+
 ### Fixed
 
 - On the try-it page, the usage counts bar no longer covers the sign-up bar at the foot of the screen. The bar is only at the foot of the screen on the home page; on every other page it is a strip at the top again, so it never covers the try-it sign-up bar or the phone tab bar.
