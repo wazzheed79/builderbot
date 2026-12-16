@@ -40,6 +40,7 @@ import {
   AlertCircle,
   Zap,
 } from "lucide-react";
+import EmailTypoHint from "@/components/EmailTypoHint";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -526,6 +527,7 @@ export default function LoginPage() {
                     {fieldErrors.email}
                   </p>
                 )}
+                {!fieldErrors.email && <EmailTypoHint email={email} onFix={setEmail} />}
                 <p className="text-sm text-stone-500 mt-1.5">
                   We email you a button and a code. Tap the button on this phone, or type the code here.
                 </p>
@@ -583,6 +585,7 @@ export default function LoginPage() {
                     {fieldErrors.email}
                   </p>
                 )}
+                {!fieldErrors.email && <EmailTypoHint email={email} onFix={setEmail} />}
               </div>
 
               <div>
