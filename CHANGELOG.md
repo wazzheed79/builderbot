@@ -6,6 +6,10 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ## [Unreleased]
 
+### Changed
+
+- The home page's first screen is much shorter, after a TestMyBuild tester found too much before they could do anything. On a phone it now shows the headline "Quote from the van in a couple of minutes.", one line ("Say the job, check the prices, send it on WhatsApp."), and one button, "Try a quote now. No sign-up." The van demo and Create a free account are text links under it. The 12-months-free offer is one small line that links to the pricing section, which keeps the full sentence. The hero checklist is gone, because the same points are in What you get and the questions. The talk-or-type box now sits straight under the button. The optional usage counts (PostHog) choice is a bar at the foot of the screen instead of a strip above the page, so it no longer pushes the page down. Accept and Decline are unchanged, and nothing is counted until Accept. No database migration.
+
 ### Added
 
 - Continue with Google on the sign-in and create-account views, behind a switch. It only shows when `NEXT_PUBLIC_GOOGLE_SIGNIN` is `on`, so nothing changes until Google is set up in Supabase. Google uses the code (PKCE) flow on its own short-lived client. The app's own client stays on the implicit flow that email links rely on. Google returns to `/auth/callback?provider=google` on the same site (production or preview) and carries `?next=`, so a try-out quote waiting in this browser opens in the quote builder after sign-in. If Google is cancelled or fails, `/login` shows a plain message under the button. Facebook, Instagram, TikTok, and other in-app browsers show a note to open the page in Chrome or Safari, because Google refuses sign-in there. Creating an email account for an address that already has an account now says so next to the email box. The privacy notice says Google shares your name and email if you choose Google. No database migration.

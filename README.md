@@ -162,6 +162,10 @@ A longer click-by-click list for a first deploy is in [BETA_SETUP.md](BETA_SETUP
 
 Dates are the dates on the commits. The same history, in [Keep a Changelog](https://keepachangelog.com/) form, is in [CHANGELOG.md](CHANGELOG.md).
 
+### 16 December 2026
+
+- Shorter home page first screen: headline, one line, and one Try a quote button, with the van demo and sign-up as links, the 12-months-free offer as one small line, and the talk-or-type box straight under it. The usage counts choice moved to a bar at the foot of the screen. Prompted by a TestMyBuild phone test.
+
 ### 15 December 2026
 
 - Google sign-in: closing Google's window in the installed phone app no longer leaves the button stuck. The sign-in page frees it and says the sign-in was cancelled.

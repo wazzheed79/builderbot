@@ -10,7 +10,6 @@ import {
   Wrench,
   ArrowRight,
   Check,
-  CheckCircle2,
   ChevronDown,
   Smartphone,
   ShieldCheck,
@@ -238,38 +237,22 @@ export default function Home() {
       <section className="bg-gradient-to-b from-paper via-white to-paper px-4 pb-10 pt-4 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8 lg:pb-20 lg:pt-14">
         <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
           <div className="min-w-0">
-            <p className="rounded-2xl border border-clay-200 bg-clay-50 px-3.5 py-2 text-sm font-semibold leading-snug text-clay-900 shadow-2xs">
-              {brand.foundingDetail}
-            </p>
-            <h1 className="mt-3 text-[1.65rem] font-black leading-[1.15] tracking-tight text-ink sm:mt-4 sm:text-5xl sm:leading-[1.12]">
-              Quote from the van in a couple of minutes. <span className="text-clay-700">Never lose another Sunday to paperwork.</span>
+            <h1 className="text-[1.65rem] font-black leading-[1.15] tracking-tight text-ink sm:text-5xl sm:leading-[1.12]">
+              Quote from the van in a couple of minutes.
             </h1>
             <p className="mt-3 text-base leading-snug text-stone-700 sm:mt-4 sm:text-lg sm:leading-relaxed">
-              Speak or type rough notes on site. Check the prices, then send the quote on WhatsApp.
-              Your customer picks Standard, Better, or Premium and types their name to accept.
+              Say the job, check the prices, send it on WhatsApp.
             </p>
-            <HomeCtas className="mt-3 sm:mt-6" />
-            <div className="mt-3 sm:mt-4">
-              <VanWalkthroughModal />
+            <HomeCtas single className="mt-4 sm:mt-6" />
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 text-sm text-stone-600">
+              <VanWalkthroughModal variant="link" buttonText="Watch the 1-minute van demo" />
+              <Link href="/login" className="inline-flex min-h-11 items-center font-semibold text-stone-700 underline decoration-stone-300 underline-offset-4 hover:text-ink">
+                Create a free account
+              </Link>
             </div>
-            <ul className="mt-5 flex flex-col gap-2 text-sm font-medium text-stone-700">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                Try a quote with no account
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                <span>{OWN_PRICES_LINE}</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                You check and adjust every price before sending
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                Your customer types their name to accept (no app or login for them)
-              </li>
-            </ul>
+            <p className="mt-1 text-xs text-stone-600">
+              No card. Free in beta. <Link href="#pricing" className="underline underline-offset-2">First 100 users get 12 months free.</Link>
+            </p>
             <HomeVoice />
           </div>
 
