@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Clock, ShieldCheck, Wrench } from "lucide-react";
 import { formatGbp, preparePrintableQuote } from "@/lib/quote-print.mjs";
 import { depositToBookText } from "@/lib/payment-schedule.mjs";
@@ -198,8 +199,15 @@ export default function GuestQuotePreview({ quote }: { quote: GuestPreviewQuote 
           disabled
           className="inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center rounded-xl bg-stone-200 px-4 text-base font-bold text-stone-500"
         >
-          Accept is switched off in this preview
+          Your customer taps Accept here
         </button>
+        <p className="text-center text-sm text-stone-700">
+          This is a preview, so it cannot be accepted.{" "}
+          <Link href="/login?next=/quotes" className="font-bold text-clay-800 underline">
+            Sign up free to send it
+          </Link>{" "}
+          and your customer gets a working Accept button. This quote will be waiting for you.
+        </p>
       </div>
     </div>
   );
