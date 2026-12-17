@@ -162,6 +162,10 @@ A longer click-by-click list for a first deploy is in [BETA_SETUP.md](BETA_SETUP
 
 Dates are the dates on the commits. The same history, in [Keep a Changelog](https://keepachangelog.com/) form, is in [CHANGELOG.md](CHANGELOG.md).
 
+### 17 December 2026
+
+- Home page: tapping a 1-tap example, or Build this quote after typing the job, opens the try-it page and starts the quote. The usage-counts bar is a slim strip so it does not cover that box. Signed-out visitors on a wide screen see Pricing, Day rate, Sign In, and Try, not the account menu.
+
 ### 16 December 2026
 
 - Email boxes spot common slips such as gamil.com and offer “Did you mean …@gmail.com?”. Send by email waits until a slip is fixed.

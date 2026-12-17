@@ -6,6 +6,12 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ## [Unreleased]
 
+### Fixed
+
+- A 1-tap example on the home page builds the quote straight away. It opens the try-it page and starts writing the quote, instead of filling the notes and asking for two more taps. Typing a job and tapping Build this quote does the same. The notes box and that button sit together under the examples, so the button is on the first screen. Signed-in people still open the quote builder with those notes. No database migration.
+- The usage-counts bar on the home page is a slim strip along the bottom, so it no longer covers the try box on a phone or a desktop. Decline and Accept are unchanged. On every other page it stays a strip at the top. No database migration.
+- Signed-out visitors on a wide screen no longer see Dashboard, Quotes, Invoices, Customers, or Settings in the header. They see Pricing, Day rate, Sign In, and Try. Signed-in people still see the full account menu. No database migration.
+
 ### Changed
 
 - An expired quote no longer offers Send a reminder, so you are not prompted to chase a dead job. It uses the quote's own valid-for days, or the Settings default for an older quote.
