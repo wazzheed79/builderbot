@@ -47,7 +47,7 @@ export default function AnalyticsConsentBanner() {
     rememberConsent(next);
   };
 
-  // On the home page the bar sits at the foot of the screen, out of the way of the first screen.
+  // On the home page the bar is a slim strip at the foot, so it does not cover the try box.
   // Other pages have their own bars at the foot (the try-it sign-up, the phone tab bar), so it
   // goes back to a strip at the top there and never covers them.
   const atFoot = pathname === "/";
@@ -58,25 +58,28 @@ export default function AnalyticsConsentBanner() {
       aria-label="Usage counts"
       className={
         atFoot
-          ? "no-print fixed inset-x-0 bottom-0 z-[60] border-t border-stone-200 bg-white/95 px-3 py-2 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-3"
-          : "no-print border-b border-stone-200 bg-white px-3 py-2 sm:px-4 sm:py-3"
+          ? "no-print fixed inset-x-0 bottom-0 z-[60] border-t border-stone-200 bg-white/95 px-3 py-1 shadow-none backdrop-blur pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:px-4"
+          : "no-print border-b border-stone-200 bg-white px-3 py-1.5 sm:px-4"
       }
     >
-      <div className="mx-auto flex w-full max-w-3xl items-center gap-2 sm:gap-3">
-        <p className="min-w-0 flex-1 text-xs leading-snug text-stone-700 sm:text-sm">
-          Optional usage counts help improve {brand.name}. No advertising, and nothing is sent until you accept.
+      <div className="mx-auto flex w-full max-w-5xl items-center gap-2">
+        <p className="min-w-0 flex-1 text-[11px] leading-4 text-stone-700 sm:truncate sm:text-xs sm:leading-5">
+          <span className="sm:hidden">Optional counts. No advertising. Nothing is sent until you accept.</span>
+          <span className="hidden sm:inline">
+            Optional usage counts help improve {brand.name}. No advertising, and nothing is sent until you accept.
+          </span>
         </p>
         <button
           type="button"
           onClick={() => choose("declined")}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-stone-300 bg-white px-3 text-sm font-bold text-ink sm:min-h-12 sm:px-4"
+          className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-stone-300 bg-white px-2.5 text-xs font-bold text-ink"
         >
           Decline
         </button>
         <button
           type="button"
           onClick={() => choose("accepted")}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-clay-700 px-3 text-sm font-bold text-white sm:min-h-12 sm:px-4"
+          className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-clay-700 px-2.5 text-xs font-bold text-white"
         >
           Accept
         </button>

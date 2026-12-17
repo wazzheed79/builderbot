@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Loader2, Mic, MicOff, Sparkles, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
@@ -15,7 +15,7 @@ import {
   writeGuestDemoQuote,
 } from "@/lib/guest-demo.mjs";
 import SpeechGhostField from "@/components/SpeechGhostField";
-import { HOME_NOTES_KEY } from "@/lib/home-notes";
+import { HOME_NOTES_BUILD_KEY, HOME_NOTES_KEY, takeHomeNotes } from "@/lib/home-notes.mjs";
 import { getSavedPricingMemory } from "@/lib/storage";
 import { OWN_PRICES_LINE, TRY_PRICES_NOTE } from "@/lib/price-memory.mjs";
 import { appendSpokenText, applyRecognitionResults } from "@/lib/speech-draft.mjs";
@@ -87,15 +87,22 @@ export default function TryClient() {
       if (rates && (rates.laborDayRate > 0 || rates.laborHourlyRate > 0)) {
         setOwnRates({ laborDayRate: rates.laborDayRate, laborHourlyRate: rates.laborHourlyRate });
       }
-      const saved = readGuestDemoQuote(window.localStorage);
-      if (isPreviewQuote(saved)) {
-        setQuote(saved);
-        setRestored(true);
-      }
-      const pending = sessionStorage.getItem(HOME_NOTES_KEY);
-      if (pending) {
+      const pendingRaw = sessionStorage.getItem(HOME_NOTES_KEY);
+      const buildFlag = sessionStorage.getItem(HOME_NOTES_BUILD_KEY);
+      const pending = typeof pendingRaw === "string" ? pendingRaw.trim() : "";
+      const auto = (buildFlag === "example" || buildFlag === "typed") && pending.length >= 3;
+      if (auto) {
+        // The homepage already asked for this quote. Show it being written
+        // on the first paint, and do not bring back an older try-out on top.
         setNotes(pending.slice(0, GUEST_NOTES_MAX));
-        sessionStorage.removeItem(HOME_NOTES_KEY);
+        setBusy(true);
+      } else {
+        const saved = readGuestDemoQuote(window.localStorage);
+        if (isPreviewQuote(saved)) {
+          setQuote(saved);
+          setRestored(true);
+        }
+        if (pending) setNotes(pending.slice(0, GUEST_NOTES_MAX));
       }
     } catch {
       // A private browser can refuse storage. The try-out still works.
@@ -195,7 +202,7 @@ export default function TryClient() {
     }
   };
 
-  const buildQuote = async (text: string, usedExample: boolean) => {
+  const buildQuote = useCallback(async (text: string, usedExample: boolean) => {
     const notesText = text.trim().slice(0, GUEST_NOTES_MAX);
     setNotes(notesText);
     setInterim("");
@@ -244,7 +251,32 @@ export default function TryClient() {
     } finally {
       setBusy(false);
     }
-  };
+  }, [ownRates]);
+
+  const homeBuildStarted = useRef(false);
+
+  // The homepage stores the notes, then opens this page. Wait one tick so a
+  // strict-mode remount does not start the quote twice, then build it.
+  useEffect(() => {
+    if (homeBuildStarted.current) return;
+    const timer = window.setTimeout(() => {
+      if (homeBuildStarted.current) return;
+      let pending: { notes: string; build: "example" | "typed" | null } | null = null;
+      try {
+        pending = takeHomeNotes(window.sessionStorage);
+      } catch {
+        setBusy(false);
+        return;
+      }
+      if (!pending?.build) {
+        setBusy(false);
+        return;
+      }
+      homeBuildStarted.current = true;
+      void buildQuote(pending.notes, pending.build === "example");
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [buildQuote]);
 
   return (
     <div className={`mx-auto w-full min-w-0 max-w-3xl px-4 pt-3 sm:px-6 sm:pt-12 ${quote ? "page-with-bottom-bar" : "pb-8 sm:pb-12"}`}>

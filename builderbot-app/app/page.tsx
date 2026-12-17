@@ -231,10 +231,10 @@ export default function Home() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col pb-[calc(2.75rem+env(safe-area-inset-bottom,0px))]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <section className="bg-gradient-to-b from-paper via-white to-paper px-4 pb-10 pt-4 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8 lg:pb-20 lg:pt-14">
+      <section className="bg-gradient-to-b from-paper via-white to-paper px-4 pb-8 pt-3 sm:px-6 sm:pb-14 sm:pt-6 lg:px-8 lg:pb-16 lg:pt-3">
         <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
           <div className="min-w-0">
             <h1 className="text-[1.65rem] font-black leading-[1.15] tracking-tight text-ink sm:text-5xl sm:leading-[1.12]">

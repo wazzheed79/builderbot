@@ -15,6 +15,7 @@ import {
   LogOut,
   CloudCheck,
   Calculator,
+  Tag,
 } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import DemoBanner from "./DemoBanner";
@@ -33,6 +34,16 @@ export default function AppNav() {
     { name: "Day rate", href: "/day-rate-calculator", icon: Calculator },
     { name: "Settings", href: "/settings", icon: Settings },
   ];
+
+  // Signed-out visitors get the public links, same idea as the phone header
+  // (Day rate, Sign In, Try). Pricing sits with them on a wide screen, where
+  // there is room. Dashboard, Quotes, Invoices, Customers, and Settings stay
+  // for a signed-in account.
+  const publicNavItems = [
+    { name: "Pricing", href: "/pricing", icon: Tag },
+    { name: "Day rate", href: "/day-rate-calculator", icon: Calculator },
+  ];
+  const desktopItems = user ? navItems : publicNavItems;
 
   const customerPage = pathname.startsWith("/q/") || pathname.startsWith("/i/");
   const showMobileTabs = !customerPage && (Boolean(user) || !isGuestPublicPath(pathname));
@@ -73,8 +84,8 @@ export default function AppNav() {
           </Link>
 
           {/* Desktop Navigation Links — tablet keeps the bottom bar so this row does not overflow. */}
-          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1">
-            {navItems.map((item) => {
+          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1" aria-label={user ? "Account" : "Site"}>
+            {desktopItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (

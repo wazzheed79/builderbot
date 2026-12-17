@@ -47,7 +47,7 @@ import {
 import { useBusinessProfile, useClientReady, useCustomerList, useInvoiceList, useQuoteList, useSavedQuoteTemplates } from "@/lib/live-store";
 import { canCreateInvoiceFromQuote } from "@/lib/invoice-rules.mjs";
 import SpeechGhostField from "@/components/SpeechGhostField";
-import { HOME_NOTES_KEY } from "@/lib/home-notes";
+import { HOME_NOTES_BUILD_KEY, HOME_NOTES_KEY } from "@/lib/home-notes.mjs";
 import { appendSpokenText, applyRecognitionResults } from "@/lib/speech-draft.mjs";
 import {
   builderCanTakeGuestDemo,
@@ -350,8 +350,15 @@ export default function QuotesClient() {
   }
 
   useEffect(() => {
-    if (!homeNotesApplied || recoveryOffer) return;
-    sessionStorage.removeItem(HOME_NOTES_KEY);
+    if (!homeNotesApplied) return;
+    try {
+      // A recovered draft wins over homepage notes. The build flag is only
+      // for the try-it page, so drop it here either way.
+      if (!recoveryOffer) sessionStorage.removeItem(HOME_NOTES_KEY);
+      sessionStorage.removeItem(HOME_NOTES_BUILD_KEY);
+    } catch {
+      // A private browser can refuse storage.
+    }
   }, [homeNotesApplied, recoveryOffer]);
 
   useEffect(() => {
@@ -1405,6 +1412,7 @@ export default function QuotesClient() {
     baselineRef.current = draftFingerprint(blank);
     clearWorkingDraft(window.localStorage);
     sessionStorage.removeItem(HOME_NOTES_KEY);
+    sessionStorage.removeItem(HOME_NOTES_BUILD_KEY);
     if (existing && quoteHasFrozenHistory(existing)) {
       const restored = restoreLatestAcceptance(existing);
       if (restored) saveQuote(restored);
