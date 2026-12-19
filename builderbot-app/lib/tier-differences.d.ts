@@ -23,8 +23,22 @@ export function sanitizeTierChanges(raw: unknown): TierChangeSet | null;
 export function ordinaryChangePoint(text: string): boolean;
 
 export function visibleTierChanges(
-  option: { label?: string; changes?: unknown } | null | undefined
+  option: { label?: string; changes?: unknown } | null | undefined,
+  items?: unknown
 ): string[];
+
+export function pricedItemText(items: unknown): string;
+
+export function changeAlreadyCovered(line: string, coveredText: string): boolean;
+
+export function extraTierChanges(lines: string[], coveredText: string, earlier?: string[]): string[];
+
+export function changesOnlyExtras(
+  changes: TierChangeSet,
+  items?: unknown,
+  pack?: string,
+  notes?: unknown
+): TierChangeSet;
 
 export function tierChangeHeading(label: string): string;
 

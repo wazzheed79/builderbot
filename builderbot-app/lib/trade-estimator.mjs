@@ -1,21 +1,7 @@
 // Pure JavaScript trade estimator rules with realistic UK trade rates and itemizations.
 // Used as the smart offline/instant engine in app/api/quote/generate/route.ts.
-
-/**
- * Hours the notes actually mention. Half a day is 4 hours. A bare day is 8.
- * @param {string} [notes]
- * @returns {number | null}
- */
-export function statedLabourHours(notes = "") {
-  const text = String(notes || "").toLowerCase();
-  if (/\bhalf\s+(?:a\s+)?day\b/.test(text)) return 4;
-  const hours = text.match(/\b(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)\b/);
-  if (hours) return Math.max(0.5, Math.min(80, Number(hours[1])));
-  const days = text.match(/\b(\d+(?:\.\d+)?)\s*days?\b/);
-  if (days) return Math.max(0.5, Math.min(80, Number(days[1]) * 8));
-  if (/\b(?:a|one)\s+day\b/.test(text)) return 8;
-  return null;
-}
+import { applyLabourAssumption, statedLabourHours } from "./labour-assumption.mjs";
+export { statedLabourHours };
 
 /**
  * The Settings trade, or a short name such as "Roofing" / "Plumbing".
@@ -1026,7 +1012,6 @@ export function estimateTradeJob(notes = "", trade = "", pricingMemory = null, p
       }
     }
   }
-
   // Calibrate with personal pricing memory DNA if provided
   if (pricingMemory && typeof pricingMemory === "object") {
     for (const it of items) {
@@ -1039,6 +1024,10 @@ export function estimateTradeJob(notes = "", trade = "", pricingMemory = null, p
       }
     }
   }
+
+  const labelled = applyLabourAssumption(items, notes);
+  items.length = 0;
+  items.push(...labelled);
 
   const photoNote = Array.isArray(photos) && photos.length > 0
     ? ` ${photos.length} site inspection photo(s) saved with this quote. Please check them.`

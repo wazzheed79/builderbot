@@ -74,6 +74,8 @@ import {
   formatWhatsAppFollowUpMessage,
   getEmailShareUrl,
 } from "@/lib/share";
+import { EMAIL_APP_MISSING, openMailtoWithoutBlankTab } from "@/lib/open-email.mjs";
+import { isFirstShare, statusAfterIssue, statusAfterShare } from "@/lib/quote-share-status.mjs";
 import { deleteCloudQuote, getAuthHeaders, syncQuoteToCloud } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { loadPriceList, rememberLinePrice } from "@/lib/price-memory";
@@ -1046,7 +1048,7 @@ export default function QuotesClient() {
     stagePayments,
   });
 
-  const publishQuote = async (status: "Draft" | "Sent" = "Sent"): Promise<Quote | null> => {
+  const publishQuote = async (intent: "issue" | "share" = "issue"): Promise<Quote | null> => {
     if (!hasBusinessName(profile.companyName)) {
       setShareNotice(BUSINESS_NAME_PROMPT);
       return null;
@@ -1097,7 +1099,8 @@ export default function QuotesClient() {
       return null;
     }
     const created = !existing;
-    const firstSend = status === "Sent" && existing?.status !== "Sent";
+    const status = intent === "share" ? statusAfterShare(existing?.status) : statusAfterIssue(existing?.status);
+    const firstSend = intent === "share" && isFirstShare(existing?.status, status);
     const retireAutosaveId = autosaveRowToRetire(draft.cloudDraftId, draft.activeQuoteId);
     let saved = saveQuote({
       ...(draft.activeQuoteId ? { id: draft.activeQuoteId, token: draft.activeToken ?? undefined } : {}),
@@ -1156,7 +1159,17 @@ export default function QuotesClient() {
       return null;
     }
 
-    const cloud = await syncQuoteToCloud(saved);
+    const cloud = await Promise.race([
+      syncQuoteToCloud(saved),
+      new Promise<{ ok: false; error: string }>((resolve) => {
+        window.setTimeout(() => {
+          resolve({
+            ok: false,
+            error: "The online save is taking too long. Check the signal and try sharing again.",
+          });
+        }, 15000);
+      }),
+    ]);
     if (!cloud.ok) {
       setShareNotice(cloud.error);
       return null;
@@ -1192,7 +1205,7 @@ export default function QuotesClient() {
     setSendMenuOpen(false);
     setSharing(true);
     try {
-      const saved = await publishQuote("Sent");
+      const saved = await publishQuote("share");
       if (!saved) return;
       const params = shareParamsFor(saved);
       const siteOrigin = window.location.origin;
@@ -1209,7 +1222,7 @@ export default function QuotesClient() {
     setSendMenuOpen(false);
     setSharing(true);
     try {
-      const saved = await publishQuote("Sent");
+      const saved = await publishQuote("share");
       if (!saved) return;
       const siteOrigin = window.location.origin;
       const params = shareParamsFor(saved);
@@ -1228,7 +1241,7 @@ export default function QuotesClient() {
     setSharing(true);
     setShareKind("link");
     try {
-      const saved = await publishQuote("Sent");
+      const saved = await publishQuote("issue");
       if (!saved) return;
       window.open(`/q/${saved.token}`, "_blank", "noopener,noreferrer");
     } finally {
@@ -1251,7 +1264,7 @@ export default function QuotesClient() {
     setSharing(true);
     setShareKind("email");
     try {
-      const saved = await publishQuote("Sent");
+      const saved = await publishQuote("issue");
       if (!saved) return;
       const siteOrigin = window.location.origin;
       const params = {
@@ -1267,7 +1280,15 @@ export default function QuotesClient() {
         depositPercent: saved.depositPercent,
       };
       const mailto = getEmailShareUrl(params, saved.clientEmail || "", siteOrigin);
-      window.location.href = mailto;
+      const opened = await openMailtoWithoutBlankTab(mailto);
+      if (!opened) {
+        const quoteUrl = `${siteOrigin}/q/${saved.token}`;
+        navigator.clipboard.writeText(quoteUrl).catch(() => {});
+        setShareNotice(`${EMAIL_APP_MISSING} The customer link is ${quoteUrl}`);
+        return;
+      }
+      const shared = await publishQuote("share");
+      if (!shared) return;
       triggerToast(
         saved.clientEmail
           ? "Your email app is opening with this quote."
@@ -1283,7 +1304,7 @@ export default function QuotesClient() {
     if (sharing) return;
     setSharing(true);
     try {
-      const saved = await publishQuote("Sent");
+      const saved = await publishQuote("share");
       if (!saved) return;
       const siteOrigin = window.location.origin;
       const params = {
@@ -1312,9 +1333,9 @@ export default function QuotesClient() {
     if (sharing) return;
     setSharing(true);
     try {
-      const saved = await publishQuote("Sent");
+      const saved = await publishQuote("issue");
       if (!saved) return;
-      triggerToast("Quote saved online. The customer link is ready to share.");
+      triggerToast("Quote saved online. It stays a draft until you share it.");
     } finally {
       setSharing(false);
     }
@@ -2057,7 +2078,7 @@ export default function QuotesClient() {
                           £{money(recalculateQuoteTotals(index === choiceIndex ? items : option.items, vatEnabled, depositPercent).total)}
                           {tierPriceCaption(vatEnabled) ? ` ${tierPriceCaption(vatEnabled)}` : ""}
                         </span>
-                        <TierChangeList label={option.label} changes={option.changes} />
+                        <TierChangeList label={option.label} changes={option.changes} items={choiceOptions[0]?.items || items} />
                       </button>
                     ))}
                   </div>
@@ -2384,7 +2405,7 @@ export default function QuotesClient() {
                   </div>
                 </div>
 
-                {shareNotice && shareNotice !== BUSINESS_NAME_PROMPT && (
+                {shareNotice && shareNotice !== BUSINESS_NAME_PROMPT && !(user && /sign in/i.test(shareNotice)) && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
                     <p>{shareNotice}</p>
                     {!user && /sign in/i.test(shareNotice) && (
@@ -2397,12 +2418,14 @@ export default function QuotesClient() {
               </div>
 
               {/* Note */}
+              {ready && !user ? (
               <div className="p-3 bg-clay-50/70 border border-clay-200/60 rounded-xl flex items-start gap-2 text-xs text-clay-800">
                 <HelpCircle className="w-4 h-4 text-clay-700 shrink-0 mt-0.5" />
                 <span>
                   Sign in before you share. The customer then gets a private link they can open and accept on their phone.
                 </span>
               </div>
+              ) : null}
             </div>
           </div>
         </div>
@@ -2450,7 +2473,7 @@ export default function QuotesClient() {
         </section>
       ) : null}
 
-      {shareNotice && (
+      {shareNotice && !(user && /sign in/i.test(shareNotice)) && (
         <div className="fixed bottom-[calc(10.5rem+env(safe-area-inset-bottom,0px))] left-3 right-3 z-40 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 shadow-lg lg:hidden">
           {shareNotice === BUSINESS_NAME_PROMPT ? (
             <BusinessNamePrompt className="border-0 bg-transparent p-0" />

@@ -18,7 +18,9 @@ test("an email code keeps digits and accepts 6 to 10 of them", () => {
 test("the sign-in page describes the button and the code in the email", () => {
   const login = readFileSync(new URL("../app/login/page.tsx", import.meta.url), "utf8");
   const auth = readFileSync(new URL("../components/AuthProvider.tsx", import.meta.url), "utf8");
-  assert.match(login, /Got a code\? Type it here/);
+  assert.match(login, /Code from the email/);
+  assert.match(login, /id="email-code"/);
+  assert.doesNotMatch(login, /Got a code\? Type it here/);
   assert.match(login, /It has a button/);
   assert.doesNotMatch(login, /does not include a code/);
   assert.doesNotMatch(login, /6-digit/);

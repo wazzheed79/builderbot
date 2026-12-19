@@ -13,6 +13,7 @@ import {
   repairLineItem,
 } from "./quote-ai.mjs";
 import { buildChoiceOptions } from "./quote-options.mjs";
+import { applyLabourAssumption } from "./labour-assumption.mjs";
 import { tierChangesFromOptions } from "./tier-differences.mjs";
 
 export const GUEST_DEMO_STORAGE_KEY = "chuffed_guest_demo_v1";
@@ -117,6 +118,9 @@ export function guestQuotePayload(input) {
   const title = clipText(input?.title, MAX_TITLE) || "Trade works";
   const scopeOfWork = clipText(input?.scopeOfWork, MAX_SCOPE) || title;
   const notes = clipText(input?.notes, MAX_SCOPE) || scopeOfWork;
+  const labelled = applyLabourAssumption(items, notes);
+  items.length = 0;
+  items.push(...labelled);
   const options =
     items.length > 0
       ? buildChoiceOptions(items, false, suggestedDepositPercent, {

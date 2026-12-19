@@ -38,6 +38,7 @@ import { CONSENT_EVENT } from "@/lib/analytics-rules.mjs";
 import { displayBusinessName } from "@/lib/business-name.mjs";
 import { bankInstruction, formatGbp, preparePrintableQuote } from "@/lib/quote-print.mjs";
 import { choiceHelp } from "@/lib/tier-differences.mjs";
+import { labourAssumptionFromItems } from "@/lib/labour-assumption.mjs";
 import TierChangeList from "@/components/quotes/TierChangeList";
 import VatTotals from "@/components/VatTotals";
 import PaymentSchedule from "@/components/quotes/PaymentSchedule";
@@ -943,7 +944,7 @@ export default function CustomerQuoteClient({
                         {tierPriceCaption(loadedQuote.vatEnabled) ? (
                           <span className="block text-[11px] font-semibold text-stone-600">{tierPriceCaption(loadedQuote.vatEnabled)}</span>
                         ) : null}
-                        <TierChangeList label={option.label} changes={option.changes} />
+                        <TierChangeList label={option.label} changes={option.changes} items={choiceOptions[0]?.items || loadedQuote.items} />
                       </button>
                     );
                   })}
@@ -956,6 +957,11 @@ export default function CustomerQuoteClient({
               <h2 className="mb-3 text-xs font-extrabold uppercase tracking-widest text-stone-600">
                 Itemised cost breakdown
               </h2>
+              {labourAssumptionFromItems(loadedQuote.items) ? (
+                <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-950">
+                  {labourAssumptionFromItems(loadedQuote.items)}
+                </p>
+              ) : null}
               <div className="divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200">
                 {printable.lines.map((item) => (
                   <div key={item.key} className={`grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_18rem] md:items-end ${item.long ? "quote-line quote-line-long" : "quote-line"}`}>
@@ -1279,7 +1285,7 @@ export default function CustomerQuoteClient({
                       >
                         <span className="block text-sm font-bold text-ink">{option.label}</span>
                         <span className="block text-lg font-black text-clay-700">{formatGbp(option.total)}</span>
-                        <TierChangeList label={option.label} changes={option.changes} />
+                        <TierChangeList label={option.label} changes={option.changes} items={choiceOptions[0]?.items || loadedQuote.items} />
                       </button>
                     );
                   })}
