@@ -13,7 +13,8 @@ export const TIER_CHANGES_PROMPT =
   "If the notes say the customer is supplying the paint, do not swap the paint. Say the extra preparation instead, for example 'Nail holes and small cracks filled and sanded first'. " +
   "Do not use a vague line on its own, such as 'upgraded materials' or 'a neater finish'. " +
   "Better and Premium must list only real differences from the tier below. " +
-  "Do not repeat Standard's work there. Do not put dust sheets, masking, a clean-up, or anything described as standard or included as standard on Better or Premium. Those belong on Standard, when they are part of the job. " +
+  "Do not repeat Standard's work there. Do not list a material or a task on Better or Premium if that same material or task is already a priced line on the quote, such as thermostatic valves, TRVs, or inhibitor. " +
+  "Do not put dust sheets, masking, a clean-up, or anything described as standard or included as standard on Better or Premium. Those belong on Standard, when they are part of the job. " +
   "Every Better and Premium bullet must name a real upgrade: a different material, extra preparation, an extra coat, a finer finish, or an extra item. " +
   "Do not put prices, percentages, or pound amounts in the bullets. " +
   "Do not claim Gas Safe, NICEIC, or any other registration unless the notes say so.";
@@ -113,6 +114,7 @@ const PACKS = {
       "Thermostatic valves, not plain on-off valves",
       "Inhibitor added when the system is refilled",
       "The pipe tails to the radiator tidied and clipped",
+      "Lockshields balanced so each room heats evenly",
     ],
     premium: [
       "A higher-output or designer radiator you agree before we order",
@@ -501,6 +503,19 @@ const PACKS = {
 };
 
 const PRICE_TEXT = /£|\bgbp\b|\bpounds?\b|\bpence\b|\b\d+(?:\.\d+)?\s*%/i;
+const COVER_GROUPS = [
+  [/\btrvs?\b/i, /\bthermostatic(?:\s+radiator)?\s+valves?\b/i],
+  [/\binhibitor\b/i],
+  [/\blockshields?\b/i, /\block\s+shields?\b/i],
+  [/\bmagnetic\s+filter\b/i],
+];
+const PACK_EXTRAS = {
+  radiator: [
+    "The pipe tails to the radiator tidied and clipped",
+    "Lockshields balanced so each room heats evenly",
+    "Air bled from the other radiators as well",
+  ],
+};
 const VAGUE_LINE =
   /^(?:upgraded materials(?: and a neater finish)?|a neater finish|neater finish|premium materials(?:, more time on site, and a longer guarantee)?|better quality|higher quality|higher spec|upgraded finish)\.?$/i;
 const ACCREDITATION = /\b(?:gas safe|niceic|napit)\b/i;
@@ -572,6 +587,96 @@ function repeatsEarlier(line, earlier) {
     const longer = value.length < previous.length ? previous : value;
     return shorter.length >= 20 && longer.includes(shorter);
   });
+}
+
+/**
+ * @param {unknown} items
+ */
+export function pricedItemText(items) {
+  return (Array.isArray(items) ? items : [])
+    .map((item) => String(item?.description || ""))
+    .filter(Boolean)
+    .join(" \n ");
+}
+
+/**
+ * True when a Better or Premium bullet names something already priced on the
+ * Standard lines, so a customer would think they are paying twice.
+ * @param {string} line
+ * @param {string} coveredText
+ */
+export function changeAlreadyCovered(line, coveredText) {
+  const change = String(line || "").toLowerCase();
+  const covered = String(coveredText || "").toLowerCase();
+  if (!change || !covered) return false;
+  for (const group of COVER_GROUPS) {
+    const onChange = group.some((pattern) => pattern.test(change));
+    const onQuote = group.some((pattern) => pattern.test(covered));
+    if (onChange && onQuote) return true;
+  }
+  return false;
+}
+
+/**
+ * Keep only the bullets that are extra compared with the lines and the tier below.
+ * @param {string[]} lines
+ * @param {string} coveredText
+ * @param {string[]} [earlier]
+ */
+export function extraTierChanges(lines, coveredText, earlier = []) {
+  return (Array.isArray(lines) ? lines : []).filter(
+    (line) => !repeatsEarlier(line, earlier) && !changeAlreadyCovered(line, coveredText)
+  );
+}
+
+/**
+ * If filtering leaves too few extras, fill from the trade pack without putting
+ * a priced item back on Better or Premium.
+ * @param {string[]} lines
+ * @param {string[]} packLines
+ * @param {string} coveredText
+ * @param {string[]} earlier
+ * @param {string} [pack]
+ */
+function padExtraChanges(lines, packLines, coveredText, earlier, pack = "") {
+  const next = extraTierChanges(lines, coveredText, earlier);
+  const seen = new Set(next.map((line) => line.toLowerCase()));
+  const fillers = [...(Array.isArray(packLines) ? packLines : []), ...(PACK_EXTRAS[pack] || [])];
+  for (const line of fillers) {
+    if (next.length >= 2) break;
+    const text = cleanBullet(line);
+    if (!text || seen.has(text.toLowerCase())) continue;
+    if (ordinaryChangePoint(text) || changeAlreadyCovered(text, coveredText) || repeatsEarlier(text, earlier)) {
+      continue;
+    }
+    seen.add(text.toLowerCase());
+    next.push(text);
+  }
+  return next.slice(0, 4);
+}
+
+/**
+ * Drop Better and Premium bullets that repeat Standard lines or earlier tiers.
+ * @param {{ standard: string[], better: string[], premium: string[] }} changes
+ * @param {unknown} items
+ * @param {string} [pack]
+ */
+export function changesOnlyExtras(changes, items, pack = "", notes = "") {
+  if (!changes) return changes;
+  const covered = `${pricedItemText(items)}\n${String(notes || "")}\n${(changes.standard || []).join("\n")}`;
+  const better = padExtraChanges(changes.better, PACKS[pack]?.better || [], covered, changes.standard || [], pack);
+  const premium = padExtraChanges(
+    changes.premium,
+    PACKS[pack]?.premium || [],
+    `${covered}\n${better.join("\n")}`,
+    [...(changes.standard || []), ...better],
+    pack
+  );
+  return {
+    standard: changes.standard,
+    better: better.length > 0 ? better : extraTierChanges(changes.better, covered, changes.standard || []),
+    premium: premium.length > 0 ? premium : extraTierChanges(changes.premium, `${covered}\n${better.join("\n")}`, [...(changes.standard || []), ...better]),
+  };
 }
 
 /**
@@ -717,12 +822,18 @@ export function selectTierPack(context = {}) {
  * @param {{ notes?: unknown, trade?: unknown, title?: unknown, items?: unknown }} [context]
  */
 export function fallbackTierChanges(context = {}) {
-  const pack = PACKS[selectTierPack(context)] || PACKS.general;
-  return {
-    standard: pack.standard.slice(),
-    better: pack.better.slice(),
-    premium: pack.premium.slice(),
-  };
+  const packName = selectTierPack(context);
+  const pack = PACKS[packName] || PACKS.general;
+  return changesOnlyExtras(
+    {
+      standard: pack.standard.slice(),
+      better: pack.better.slice(),
+      premium: pack.premium.slice(),
+    },
+    context.items,
+    packName,
+    context.notes
+  );
 }
 
 /**
@@ -733,9 +844,10 @@ export function fallbackTierChanges(context = {}) {
  */
 export function resolveTierChanges(context) {
   if (!context || typeof context !== "object") return null;
-  const fromModel = sanitizeTierChanges(context.tierChanges);
-  if (fromModel) return fromModel;
   const items = Array.isArray(context.items) ? context.items : [];
+  const pack = selectTierPack(context);
+  const fromModel = sanitizeTierChanges(context.tierChanges);
+  if (fromModel) return changesOnlyExtras(fromModel, items, pack, context.notes);
   const hasHint = Boolean(
     String(context.notes || "").trim() ||
       String(context.trade || "").trim() ||
@@ -751,15 +863,17 @@ export function resolveTierChanges(context) {
  * this list existed, or when a line is not safe to show.
  * @param {{ label?: string, changes?: unknown } | null | undefined} option
  */
-export function visibleTierChanges(option) {
+export function visibleTierChanges(option, items) {
   const raw = option?.changes;
   if (!Array.isArray(raw)) return [];
   const isChange = /^(?:better|premium)$/i.test(String(option?.label || "").trim());
+  const covered = isChange ? pricedItemText(items) : "";
   const lines = [];
   for (const entry of raw) {
     const text = cleanBullet(entry);
     if (!text) continue;
     if (isChange && ordinaryChangePoint(text)) continue;
+    if (isChange && covered && changeAlreadyCovered(text, covered)) continue;
     lines.push(text);
     if (lines.length === 4) break;
   }

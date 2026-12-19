@@ -162,6 +162,10 @@ A longer click-by-click list for a first deploy is in [BETA_SETUP.md](BETA_SETUP
 
 Dates are the dates on the commits. The same history, in [Keep a Changelog](https://keepachangelog.com/) form, is in [CHANGELOG.md](CHANGELOG.md).
 
+### 19 December 2026
+
+- Better and Premium list only extras, so a quote that already prices TRVs and inhibitor does not say those items are added again. Save and Issue leaves the quote as a draft until it is shared. Share buttons work straight after saving. Send by email reports when no email app opens. The sign-in code box is visible as soon as the email is sent. The sign-in-before-you-share note hides after sign-in. A "1 day labour" note is shown as 8 hours on the quote.
+
 ### 17 December 2026
 
 - Home page: tapping a 1-tap example, or Build this quote after typing the job, opens the try-it page and starts the quote. The usage-counts bar is a slim strip so it does not cover that box. Signed-out visitors on a wide screen see Pricing, Day rate, Sign In, and Try, not the account menu.

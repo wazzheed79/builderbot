@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sanitizeGeneratedQuote } from "@/lib/quote-ai.mjs";
 import { estimateTradeJob } from "@/lib/trade-estimator.mjs";
+import { applyLabourAssumption } from "@/lib/labour-assumption.mjs";
 import { brand } from "@/lib/brand.mjs";
 import { TIER_CHANGES_PROMPT, tierChangesSchema } from "@/lib/tier-differences.mjs";
 import {
@@ -124,6 +125,7 @@ export async function POST(request: NextRequest) {
         "Materials at realistic trade supplier prices. " +
         "Recommend a deposit % between 10 and 30 (default 20). " +
         "Every rate is the price before VAT. Do not add 20% VAT into the rate. " +
+        "If the notes give labour as a number of days, count 8 hours for each day and say that on the labour line, for example \"1 day counted as 8 hours\". Do not leave that assumption unstated. " +
         "CRITICAL: NEVER hallucinate or claim legal trade accreditations (such as Gas Safe or NICEIC) unless explicitly mentioned in the notes. " +
         "Do not invent a business name, bank, customer name, address, phone, or email. " +
         TIER_CHANGES_PROMPT;
@@ -186,7 +188,7 @@ export async function POST(request: NextRequest) {
           return NextResponse.json(
             guestQuotePayload({
               ...cleaned,
-              items: applyGuestRates(cleaned.items, ownRates),
+              items: applyLabourAssumption(applyGuestRates(cleaned.items, ownRates), notes),
               notes,
               aiPowered: true,
               notice:
@@ -212,7 +214,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       guestQuotePayload({
         ...cleaned,
-        items: applyGuestRates(cleaned.items, ownRates),
+        items: applyLabourAssumption(applyGuestRates(cleaned.items, ownRates), notes),
         notes,
         aiPowered: false,
         notice: apiKey

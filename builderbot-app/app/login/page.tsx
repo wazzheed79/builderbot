@@ -55,7 +55,6 @@ export default function LoginPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [codeSent, setCodeSent] = useState(false);
-  const [showCode, setShowCode] = useState(false);
   const [accountNote, setAccountNote] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -351,7 +350,6 @@ export default function LoginPage() {
                 setErrorMsg(null);
                 setFieldErrors({});
                 setCodeSent(false);
-                setShowCode(false);
                 setAccountNote(false);
                 setResetSent(false);
               }}
@@ -371,7 +369,6 @@ export default function LoginPage() {
                 setErrorMsg(null);
                 setFieldErrors({});
                 setCodeSent(false);
-                setShowCode(false);
                 setAccountNote(false);
                 setResetSent(false);
               }}
@@ -444,50 +441,42 @@ export default function LoginPage() {
                   and a code. The button signs you in on this phone.
                 </p>
               </div>
-              {showCode ? (
-                <form onSubmit={handleVerifyCode} className="space-y-4">
-                  <div>
-                    <label htmlFor="email-code" className="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">
-                      Code
-                    </label>
-                    <input
-                      id="email-code"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      pattern="[0-9]{6,10}"
-                      minLength={EMAIL_CODE_MIN_LENGTH}
-                      maxLength={EMAIL_CODE_MAX_LENGTH}
-                      required
-                      value={code}
-                      onChange={(e) =>
-                        setCode(e.target.value.replace(/\D/g, "").slice(0, EMAIL_CODE_MAX_LENGTH))
-                      }
-                      placeholder="12345678"
-                      className="block w-full min-h-12 px-3 py-3 border border-stone-300 rounded-xl text-center text-lg tracking-[0.2em] placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-clay-700 focus:border-transparent"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={loading || code.length < EMAIL_CODE_MIN_LENGTH}
-                    className="w-full min-h-11 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold text-white bg-clay-700 hover:bg-clay-800 transition disabled:opacity-50"
-                  >
-                    {loading ? "Checking the code..." : "Sign in"}
-                  </button>
-                </form>
-              ) : (
+              <form onSubmit={handleVerifyCode} className="space-y-4">
+                <div>
+                  <label htmlFor="email-code" className="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5">
+                    Code from the email
+                  </label>
+                  <input
+                    id="email-code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6,10}"
+                    minLength={EMAIL_CODE_MIN_LENGTH}
+                    maxLength={EMAIL_CODE_MAX_LENGTH}
+                    required
+                    value={code}
+                    onChange={(e) =>
+                      setCode(e.target.value.replace(/\D/g, "").slice(0, EMAIL_CODE_MAX_LENGTH))
+                    }
+                    placeholder="12345678"
+                    className="block w-full min-h-12 px-3 py-3 border border-stone-300 rounded-xl text-center text-lg tracking-[0.2em] placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-clay-700 focus:border-transparent"
+                  />
+                  <p className="mt-1.5 text-sm text-stone-500">
+                    Type the code here if you opened the email on another device.
+                  </p>
+                </div>
                 <button
-                  type="button"
-                  onClick={() => setShowCode(true)}
-                  className="mx-auto block min-h-11 px-2 text-sm font-semibold text-clay-800 underline"
+                  type="submit"
+                  disabled={loading || code.length < EMAIL_CODE_MIN_LENGTH}
+                  className="w-full min-h-11 flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold text-white bg-clay-700 hover:bg-clay-800 transition disabled:opacity-50"
                 >
-                  Got a code? Type it here
+                  {loading ? "Checking the code..." : "Sign in"}
                 </button>
-              )}
+              </form>
               <button
                 type="button"
                 onClick={() => {
                   setCodeSent(false);
-                  setShowCode(false);
                   setCode("");
                 }}
                 className="w-full min-h-11 text-xs font-semibold text-clay-700 hover:text-clay-800 underline"

@@ -315,6 +315,39 @@ test("the quote prompts ask for concrete tier changes and do not price them", ()
   }
 });
 
+test("Better does not repeat TRVs or inhibitor already priced on Standard", () => {
+  const notes =
+    "replace two radiators in living room and hallway, drain down system, supply two new double panel radiators and TRVs, flush and test, 1 day labour";
+  const items = [
+    { description: "Stelrad double panel radiator", quantity: 2, unit: "unit", rate: 115 },
+    { description: "TRV & lockshield valve set", quantity: 2, unit: "unit", rate: 22.5 },
+    { description: "Central heating inhibitor", quantity: 1, unit: "unit", rate: 30 },
+    { description: "Sundries", quantity: 1, unit: "lot", rate: 25 },
+    { description: "Labour", quantity: 8, unit: "hrs", rate: 50 },
+  ];
+  const options = buildChoiceOptions(items, true, 20, {
+    notes,
+    title: "Radiator replacement",
+    items,
+    tierChanges: {
+      standard: ["Two radiators drained down and swapped", "The system flushed, refilled, and tested"],
+      better: [
+        "Thermostatic valves, not plain on-off valves",
+        "Inhibitor added when the system is refilled",
+        "The pipe tails to the radiator tidied and clipped",
+      ],
+      premium: ["Chrome valves to suit the new radiator", "Every radiator in the house bled and balanced"],
+    },
+  });
+  const better = options[1].changes.join(" ");
+  assert.doesNotMatch(better, /thermostatic|trv|inhibitor/i);
+  assert.match(better, /pipe tails|lockshields balanced|air bled/i);
+  assert.equal(options[1].changes.length >= 2, true);
+
+  const fromNotes = fallbackTierChanges({ notes, title: "Radiator replacement", items: [] });
+  assert.doesNotMatch(fromNotes.better.join(" "), /thermostatic|trv/i);
+});
+
 test("a radiator job gets radiator wording, not tap and waste wording", () => {
   const notes = "Replace living room radiator, old one is leaking. Fit new double panel and TRVs, refill and bleed.";
   const estimate = estimateTradeJob(notes, "Plumbing");

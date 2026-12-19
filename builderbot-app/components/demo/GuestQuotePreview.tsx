@@ -8,6 +8,7 @@ import { depositToBookText } from "@/lib/payment-schedule.mjs";
 import VatTotals from "@/components/VatTotals";
 import { GUEST_PLACEHOLDER_BUSINESS } from "@/lib/guest-demo.mjs";
 import { choiceHelp } from "@/lib/tier-differences.mjs";
+import { labourAssumptionFromItems } from "@/lib/labour-assumption.mjs";
 import TierChangeList from "@/components/quotes/TierChangeList";
 
 type PreviewItem = {
@@ -52,6 +53,8 @@ export default function GuestQuotePreview({ quote }: { quote: GuestPreviewQuote 
   const [pickedId, setPickedId] = useState(options[0]?.id || "");
   const chosen = options.find((option) => option.id === pickedId) || options[0];
   const items = chosen?.items || quote.items;
+  const labourNote = labourAssumptionFromItems(items);
+  const standardItems = options[0]?.items || quote.items;
   const printable = preparePrintableQuote({
     items,
     vatEnabled: false,
@@ -138,7 +141,7 @@ export default function GuestQuotePreview({ quote }: { quote: GuestPreviewQuote 
                     <span className="block text-xl font-black tabular-nums text-clay-800">
                       {formatGbp(option.total)}
                     </span>
-                    <TierChangeList label={option.label} changes={option.changes} />
+                    <TierChangeList label={option.label} changes={option.changes} items={standardItems} />
                   </button>
                 );
               })}
@@ -150,6 +153,11 @@ export default function GuestQuotePreview({ quote }: { quote: GuestPreviewQuote 
           <h3 className="mb-3 text-xs font-extrabold uppercase tracking-widest text-stone-600">
             Itemised cost breakdown
           </h3>
+          {labourNote ? (
+            <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-950">
+              {labourNote}
+            </p>
+          ) : null}
           <div className="divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200">
             {printable.lines.map((item) => (
               <div key={item.key} className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_18rem] md:items-end">

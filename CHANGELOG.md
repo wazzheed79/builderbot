@@ -8,6 +8,13 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ### Fixed
 
+- Better and Premium now list only extras. A radiator quote that already prices TRVs and inhibitor no longer says Better adds those same items. No database migration.
+- Save and Issue keeps the quote as a draft. It is marked Sent only after WhatsApp, text, or email actually shares it. Opening the customer link to check it does not mark it Sent. No database migration.
+- Share buttons become usable again after Save and Issue, without a page reload. An online save that hangs now times out with a plain error. No database migration.
+- Send by email no longer opens a blank tab. If this device has no email app, the quote stays a draft and the page says to copy the customer link. No database migration.
+- After the sign-in email is sent, the code box is on the page straight away. The Edge tap-to-sign-in page is unchanged. No database migration.
+- The "Sign in before you share" note is hidden once you are signed in. No database migration.
+- If the notes say "1 day labour", the quote says that this was counted as 8 hours, and shows the hourly rate, so the hours and the rate can be checked. No database migration.
 - A 1-tap example on the home page builds the quote straight away. It opens the try-it page and starts writing the quote, instead of filling the notes and asking for two more taps. Typing a job and tapping Build this quote does the same. The notes box and that button sit together under the examples, so the button is on the first screen. Signed-in people still open the quote builder with those notes. No database migration.
 - The usage-counts bar on the home page is a slim strip along the bottom, so it no longer covers the try box on a phone or a desktop. Decline and Accept are unchanged. On every other page it stays a strip at the top. No database migration.
 - Signed-out visitors on a wide screen no longer see Dashboard, Quotes, Invoices, Customers, or Settings in the header. They see Pricing, Day rate, Sign In, and Try. Signed-in people still see the full account menu. No database migration.

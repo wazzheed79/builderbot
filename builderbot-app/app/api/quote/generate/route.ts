@@ -5,6 +5,7 @@ import { sanitizeGeneratedQuote } from "@/lib/quote-ai.mjs";
 import { estimateTradeJob } from "@/lib/trade-estimator.mjs";
 import { applyQuotePrices, rememberedPricesPrompt } from "@/lib/price-memory.mjs";
 import { buildChoiceOptions } from "@/lib/quote-options.mjs";
+import { applyLabourAssumption } from "@/lib/labour-assumption.mjs";
 import { TIER_CHANGES_PROMPT, tierChangesSchema } from "@/lib/tier-differences.mjs";
 import { getSignedInUserId } from "@/lib/ai-access";
 import { quotaMessage, refundAiTurn, takeAiTurn, type AiTurn } from "@/lib/ai-quota";
@@ -178,6 +179,7 @@ export async function POST(request: NextRequest) {
         "Recommend a deposit % between 10 and 30 (default 20). " +
         "Every rate is the price before VAT. Do not add 20% VAT into the rate. " +
         "Keep the scope of works short: 2 to 4 plain sentences. " +
+        "If the notes give labour as a number of days, count 8 hours for each day and say that on the labour line, for example \"1 day counted as 8 hours\". Do not leave that assumption unstated. " +
         "CRITICAL: NEVER hallucinate or claim legal trade accreditations (such as Gas Safe or NICEIC) unless explicitly mentioned in the notes. " +
         // The Standard / Better / Premium bullets are only asked for when the trade chose
         // that option. Writing them on every one-price quote made Gemini run past its deadline.
@@ -299,7 +301,10 @@ export async function POST(request: NextRequest) {
           reportAiFallback("generate", "bad_shape");
         } else {
           takenTurn = null;
-          const rememberedItems = applyQuotePrices(cleaned.items, remembered, pricingMemory) as LineItemResponse[];
+          const rememberedItems = applyLabourAssumption(
+            applyQuotePrices(cleaned.items, remembered, pricingMemory),
+            notes
+          ) as LineItemResponse[];
           const result: GenerateResponse = {
             title: cleaned.title,
             scopeOfWork: cleaned.scopeOfWork,
@@ -335,7 +340,10 @@ export async function POST(request: NextRequest) {
 
     // Smart Trade Heuristic Engine (Covers all major UK trades offline or when GEMINI_API_KEY is pending)
     const estimate = estimateTradeJob(notes, trade || "", pricingMemory, photos);
-    const rememberedItems = applyQuotePrices(estimate.items, remembered, pricingMemory) as LineItemResponse[];
+    const rememberedItems = applyLabourAssumption(
+      applyQuotePrices(estimate.items, remembered, pricingMemory),
+      notes
+    ) as LineItemResponse[];
 
     return NextResponse.json({
       title: estimate.title,

@@ -7,6 +7,7 @@ import PriceListPicker, { type PickedPriceLine } from "@/components/quotes/Price
 import { useCallOutFee } from "@/components/quotes/useCallOutFee";
 import { formatGbp } from "@/lib/quote-print.mjs";
 import { LineItem, roundMoney } from "@/lib/storage";
+import { labourAssumptionFromItems } from "@/lib/labour-assumption.mjs";
 
 interface LineItemEditorProps {
   items: LineItem[];
@@ -39,6 +40,7 @@ export default function LineItemEditor({
   const [pickerOpen, setPickerOpen] = useState(false);
   const callOutFee = useCallOutFee();
   const fromList = items.filter((item) => item.usualPrice).length;
+  const labourNote = labourAssumptionFromItems(items);
 
   const openPicker = () => {
     if (onBrowsePrices) {
@@ -103,6 +105,12 @@ export default function LineItemEditor({
             />
           ) : null}
         </div>
+      ) : null}
+
+      {labourNote ? (
+        <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-950">
+          {labourNote}
+        </p>
       ) : null}
 
       {/* AI Draft Review Notice */}

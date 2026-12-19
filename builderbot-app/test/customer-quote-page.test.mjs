@@ -39,7 +39,11 @@ test("the customer quote route shows a loading state instead of a blank page", (
   assert.match(quotes, /Opening customer link…/);
   assert.match(quotes, /Send by email/);
   assert.match(quotes, /getEmailShareUrl/);
-  assert.match(quotes, /publishQuote\("Sent"\)/);
+  assert.match(quotes, /publishQuote\("issue"\)/);
+  assert.match(quotes, /publishQuote\("share"\)/);
+  assert.match(quotes, /openMailtoWithoutBlankTab/);
+  assert.doesNotMatch(quotes, /window\.location\.href = mailto/);
+  assert.match(quotes, /ready && !user/);
 });
 
 test("the trade opening their own customer link gets a preview and cannot accept or decline", () => {

@@ -8,11 +8,13 @@ import { tierChangeHeading, visibleTierChanges } from "@/lib/tier-differences.mj
 export default function TierChangeList({
   label,
   changes,
+  items,
 }: {
   label: string;
   changes?: unknown;
+  items?: unknown;
 }) {
-  const lines = visibleTierChanges({ label, changes });
+  const lines = visibleTierChanges({ label, changes }, items);
   if (lines.length === 0) return null;
   return (
     <span className="mt-2 block border-t border-stone-200 pt-2">
