@@ -85,7 +85,7 @@ export default function PublicInvoiceClient({ token }: { token: string }) {
       {/* Viral Brand Badge */}
       <div className="no-print mt-6 mb-8 text-center">
         <Link
-          href="/"
+          href="/try?utm_source=customer_invoice&utm_medium=badge"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-2xl border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-600 shadow-2xs hover:border-clay-400 hover:text-clay-800 transition"
@@ -95,7 +95,7 @@ export default function PublicInvoiceClient({ token }: { token: string }) {
           </span>
           <span>Invoiced with <strong className="font-bold text-ink">{brand.name}</strong></span>
           <span className="text-stone-300">·</span>
-          <span className="text-clay-700 hover:underline">{brand.foundingDetail}</span>
+          <span className="text-clay-700 hover:underline">Trades: try it free</span>
         </Link>
       </div>
     </div>

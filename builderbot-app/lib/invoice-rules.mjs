@@ -35,6 +35,20 @@ export function newInvoiceToken() {
 }
 
 /**
+ * True when the database refused an invoice because this account already has
+ * that INV number (unique index idx_invoices_owner_number). That happens when a
+ * second phone, or a phone that had not caught up yet, picks the same number.
+ * @param {unknown} error
+ */
+export function isInvoiceNumberClash(error) {
+  if (!error || typeof error !== "object") return false;
+  const row = /** @type {{ code?: unknown, message?: unknown, details?: unknown }} */ (error);
+  if (String(row.code || "") !== "23505") return false;
+  const text = `${row.message || ""} ${row.details || ""}`;
+  return /owner_number|\(owner_id, number\)|\bnumber\b/i.test(text);
+}
+
+/**
  * Next INV-0001 style number for this user only.
  * Pass that user's existing numbers and ids. Another user's list starts again at INV-0001.
  * @param {unknown[]} existing

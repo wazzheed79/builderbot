@@ -6,8 +6,17 @@ import {
   getSupabase,
   isSupabaseConfigured,
   pullUserDataFromCloud,
+  fetchCloudRates,
+  syncRatesToCloud,
 } from "@/lib/supabase";
-import { hydrateLocalCache, clearLocalData } from "@/lib/storage";
+import {
+  hydrateLocalCache,
+  clearLocalData,
+  getPricingMemory,
+  getSavedPricingMemory,
+  savePricingMemory,
+} from "@/lib/storage";
+import { chooseRates, memoryFromRateColumns, rateColumnsFromMemory } from "@/lib/account-rates.mjs";
 import { setAnalyticsUser } from "@/lib/analytics";
 import { emailCodeDigits, emailCodeError } from "@/lib/email-code.mjs";
 
@@ -63,12 +72,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           templates: cloudData.templates,
         });
       }
+      // Rates: the newer choice wins, so a second phone prices quotes the same way.
+      const accountRates = memoryFromRateColumns(await fetchCloudRates());
+      const phoneRates = getSavedPricingMemory();
+      const pick = chooseRates(phoneRates, accountRates);
+      if (pick === "account" && accountRates) {
+        pullingRates.current = true;
+        savePricingMemory({ ...getPricingMemory(), ...accountRates }, { fromAccount: true });
+        pullingRates.current = false;
+      } else if (pick === "phone") {
+        await syncRatesToCloud(rateColumnsFromMemory(phoneRates));
+      }
     } catch (err) {
       console.warn("Failed to synchronize cloud data on auth:", err);
     }
   }, [configured]);
 
   const syncedUserId = useRef<string | null>(null);
+  const pullingRates = useRef(false);
+
+  // A rate chosen in Settings, the calculator, or the confirm box goes to the account too.
+  useEffect(() => {
+    if (!configured || !user) return;
+    const push = () => {
+      if (pullingRates.current) return;
+      const columns = rateColumnsFromMemory(getSavedPricingMemory());
+      if (columns) void syncRatesToCloud(columns);
+    };
+    window.addEventListener("trademate_pricing_memory_updated", push);
+    return () => window.removeEventListener("trademate_pricing_memory_updated", push);
+  }, [configured, user]);
 
   useEffect(() => {
     setAnalyticsUser(

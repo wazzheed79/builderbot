@@ -11,7 +11,9 @@ import {
   deleteCloudInvoice,
   syncQuoteTemplateToCloud,
   deleteCloudQuoteTemplate,
+  INVOICE_RENUMBERED_EVENT,
 } from "./supabase";
+import { rateColumnsFromMemory } from "./account-rates.mjs";
 import * as Sentry from "@sentry/nextjs";
 import { CLOUD_SAVE_FAILED_EVENT, saveOnlineWithRetry, type CloudSyncResult } from "./cloud-retry.mjs";
 import { newRecordId } from "./record-id.mjs";
@@ -234,6 +236,8 @@ export interface BusinessProfile {
   quoteValidityDays: number;
   termsAndConditions?: string;
   logoUrl?: string;
+  /** The trade's Google review link (https://g.page/r/… or a Google Maps review link). */
+  googleReviewUrl?: string;
 }
 
 /** Example company used only when someone asks to see a sample. Not a real account. */
@@ -318,7 +322,7 @@ export function getBusinessProfile(): BusinessProfile {
 export type { ProfileCloudResult };
 
 export async function saveBusinessProfile(profile: BusinessProfile): Promise<ProfileCloudResult> {
-  const result = await syncProfileToCloud(profile);
+  const result = await syncProfileToCloud(profile, rateColumnsFromMemory(getSavedPricingMemory()));
   if (!result.ok) return result;
   if (typeof window !== "undefined") {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
@@ -374,8 +378,26 @@ export function getSavedPricingMemory(): PricingMemory | null {
   }
 }
 
-export function savePricingMemory(memory: PricingMemory): PricingMemory {
+export function savePricingMemory(
+  memory: PricingMemory,
+  options: { fromAccount?: boolean } = {}
+): PricingMemory {
   if (typeof window !== "undefined") {
+    // A changed rate gets the time it changed, so the newest choice wins across phones.
+    // Rates that just came from the account keep the account's time.
+    const before = getSavedPricingMemory();
+    const rateChanged =
+      !before ||
+      before.laborDayRate !== memory.laborDayRate ||
+      before.laborHourlyRate !== memory.laborHourlyRate ||
+      before.preferredMarkupPercent !== memory.preferredMarkupPercent ||
+      (before.callOutFee || 0) !== (memory.callOutFee || 0);
+    if (rateChanged && memory.ratesSetByHand && !options.fromAccount) {
+      memory = { ...memory, updatedAt: new Date().toISOString() };
+    } else if (!options.fromAccount && before?.updatedAt && Date.parse(before.updatedAt) > Date.parse(memory.updatedAt || "")) {
+      // Same rates saved again from an older copy (a repeated React update): keep the newer time.
+      memory = { ...memory, updatedAt: before.updatedAt };
+    }
     localStorage.setItem(PRICING_MEMORY_KEY, JSON.stringify(memory));
     window.dispatchEvent(new Event("trademate_pricing_memory_updated"));
   }
@@ -1120,6 +1142,20 @@ export function saveInvoice(
   }
   saveOnline("invoice", () => syncInvoiceToCloud(saved));
   return saved;
+}
+
+// When the account already had this invoice's number, the cloud save took the
+// next free one. Keep this phone's copy the same.
+if (typeof window !== "undefined") {
+  window.addEventListener(INVOICE_RENUMBERED_EVENT, (event) => {
+    const detail = (event as CustomEvent<{ id?: string; number?: string }>).detail;
+    if (!detail?.id || !detail.number) return;
+    const current = getInvoices();
+    if (!current.some((row) => row.id === detail.id && row.number !== detail.number)) return;
+    const updated = current.map((row) => (row.id === detail.id ? { ...row, number: detail.number as string } : row));
+    localStorage.setItem(INVOICES_KEY, JSON.stringify(updated));
+    window.dispatchEvent(new Event("builderbot_storage_updated"));
+  });
 }
 
 export function deleteInvoice(id: string): void {

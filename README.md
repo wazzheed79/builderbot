@@ -164,6 +164,7 @@ Dates are the dates on the commits. The same history, in [Keep a Changelog](http
 
 ### 21 December 2026
 
+- Rates saved to the account (after the 20261221120000 migration), invoice numbers that no longer clash across phones, a one-tap review request on paid invoices, and the customer-page badge now opens /try with a tracking tag.
 - Standard, Better, and Premium are written for the actual job, with a price on every upgrade, so Better and Premium add up line by line instead of a flat 15% / 30%. The older lists are kept for when the AI is unavailable.
 - Tester fixes: your confirmed hourly or day rate now beats a general labour line in your price list; the same job notes give the same quote more reliably (fixed AI seed); radiator wording follows how many radiators and mentions a flush; the van demo uses the warm brand colours.
 - Standard, Better, and Premium now follow the job. A one-switch quote does not offer downlights or sockets. A quote that replaces radiators and paints a room mentions both. Better and Premium still add 15% and 30%, but only on materials and services, so labour stays the same when the work is the same. The first quote asks you to confirm your hourly rate before it is priced. Expand keeps your original notes under the box. An empty builder says the draft is kept and to use Recover.

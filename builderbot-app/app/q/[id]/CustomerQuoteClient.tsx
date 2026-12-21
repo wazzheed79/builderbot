@@ -1192,7 +1192,7 @@ export default function CustomerQuoteClient({
         {/* Viral Brand Badge: No-print so it stays off official paper, but visible on mobile/web */}
         <div className="no-print mt-6 mb-12 text-center">
           <Link
-            href="/"
+            href="/try?utm_source=customer_quote&utm_medium=badge"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-2xl sm:rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-600 shadow-2xs hover:border-clay-400 hover:text-clay-800 transition"
@@ -1204,7 +1204,7 @@ export default function CustomerQuoteClient({
               <span>Created with <strong className="font-bold text-ink">{brand.name}</strong></span>
             </span>
             <span className="hidden sm:inline text-stone-300">·</span>
-            <span className="text-clay-700 hover:underline">{brand.foundingDetail}</span>
+            <span className="text-clay-700 hover:underline">Trades: try it free</span>
           </Link>
         </div>
       </div>
