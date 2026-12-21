@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Printer, RotateCcw, Send, Trash2 } from "lucide-react";
+import { Check, Copy, MessageSquare, Printer, RotateCcw, Send, Star, Trash2 } from "lucide-react";
 import InvoiceDocument from "@/components/invoices/InvoiceDocument";
 import { useTodayIso } from "@/components/invoices/useTodayIso";
 import LineItemEditor from "@/components/quotes/LineItemEditor";
@@ -22,6 +22,7 @@ import {
 import { useClientReady, useInvoiceList, useJobList, useSiteOrigin } from "@/lib/live-store";
 import RebookPicker from "@/components/jobs/RebookPicker";
 import { captureEvent } from "@/lib/analytics";
+import { cleanReviewUrl, reviewSmsUrl, reviewWhatsAppUrl } from "@/lib/review-request.mjs";
 
 export default function InvoiceEditorClient({ invoiceId }: { invoiceId: string }) {
   const ready = useClientReady();
@@ -225,6 +226,7 @@ export default function InvoiceEditorClient({ invoiceId }: { invoiceId: string }
             </button>
           )}
         </div>
+        {locked && <ReviewRequest invoice={draft} />}
         {locked && draft.customerId && (
           <RebookPicker
             rebookDue={rebookJob?.rebookDue}
@@ -360,6 +362,69 @@ export default function InvoiceEditorClient({ invoiceId }: { invoiceId: string }
 
       <div className="mt-4">
         <InvoiceDocument invoice={shown} statusLabel={statusLabel} />
+      </div>
+    </div>
+  );
+}
+
+/** After a paid job: ask the customer for a review in one tap. Nothing is sent by itself. */
+function ReviewRequest({ invoice }: { invoice: Invoice }) {
+  const ready = useClientReady();
+  if (!ready) return null;
+  const profile = getBusinessProfile();
+  const reviewUrl = cleanReviewUrl(profile.googleReviewUrl);
+  if (!reviewUrl) {
+    return (
+      <div className="rounded-xl border border-stone-200 bg-white p-3 text-sm text-stone-700">
+        <p className="flex items-center gap-2 font-bold text-ink">
+          <Star className="h-4 w-4 text-clay-700" aria-hidden="true" />
+          Ask for a review
+        </p>
+        <p className="mt-1">
+          Add your Google or Checkatrade review link in{" "}
+          <Link href="/settings" className="font-semibold text-clay-700 underline">
+            Settings
+          </Link>{" "}
+          and you can send it to {invoice.clientName || "the customer"} in one tap.
+        </p>
+      </div>
+    );
+  }
+  const params = {
+    clientName: invoice.clientName,
+    clientPhone: invoice.clientPhone,
+    companyName: profile.tradingName || profile.companyName,
+    ownerName: profile.ownerName,
+    reviewUrl,
+  };
+  return (
+    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+      <p className="flex items-center gap-2 text-sm font-bold text-ink">
+        <Star className="h-4 w-4 text-clay-700" aria-hidden="true" />
+        Paid. Ask for a review?
+      </p>
+      <p className="mt-1 text-sm text-stone-700">
+        Opens your messages with a short thank-you and your review link. You check it before it goes.
+      </p>
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <a
+          href={reviewWhatsAppUrl(params)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => captureEvent("review_request_opened")}
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#1f8f4e] px-4 text-sm font-bold text-white"
+        >
+          <Send className="h-4 w-4" aria-hidden="true" />
+          Ask on WhatsApp
+        </a>
+        <a
+          href={reviewSmsUrl(params)}
+          onClick={() => captureEvent("review_request_opened")}
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 text-sm font-bold text-ink"
+        >
+          <MessageSquare className="h-4 w-4" aria-hidden="true" />
+          Ask by text
+        </a>
       </div>
     </div>
   );

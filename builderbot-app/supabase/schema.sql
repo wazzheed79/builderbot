@@ -28,6 +28,15 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   quote_validity_days INT DEFAULT 30 CHECK (quote_validity_days >= 1),
   terms_and_conditions TEXT,
   logo_url TEXT,
+  -- Rates chosen in Settings, the calculator, or the confirm box, shared across phones.
+  labor_day_rate NUMERIC,
+  labor_hourly_rate NUMERIC,
+  preferred_markup_percent NUMERIC,
+  call_out_fee NUMERIC DEFAULT 0,
+  rates_set_by_hand BOOLEAN NOT NULL DEFAULT false,
+  rates_updated_at TIMESTAMP WITH TIME ZONE,
+  -- The trade's Google review link, for the review request after a paid job.
+  google_review_url TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );

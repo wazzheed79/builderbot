@@ -18,6 +18,7 @@ import {
   RotateCcw,
   Upload,
   Sparkles,
+  Star,
 } from "lucide-react";
 import {
   BusinessProfile,
@@ -40,6 +41,7 @@ import {
   EARLY_START_LABEL,
 } from "@/lib/quote-version.mjs";
 import EmailTypoHint from "@/components/EmailTypoHint";
+import { cleanReviewUrl } from "@/lib/review-request.mjs";
 
 export default function SettingsPage() {
   const [profile, setProfile] = useState<BusinessProfile>(() => getBusinessProfile());
@@ -407,6 +409,35 @@ export default function SettingsPage() {
                   className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-clay-600 text-sm font-medium"
                 />
               </div>
+            </div>
+
+            <div className="sm:col-span-3">
+              <label
+                htmlFor="review-url"
+                className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+              >
+                Review link (optional)
+              </label>
+              <div className="relative">
+                <Star className="w-4 h-4 text-slate-400 absolute left-3 top-3" aria-hidden="true" />
+                <input
+                  id="review-url"
+                  type="url"
+                  inputMode="url"
+                  value={profile.googleReviewUrl || ""}
+                  onChange={(e) => handleChange("googleReviewUrl", e.target.value)}
+                  placeholder="https://g.page/r/your-business/review"
+                  aria-describedby="review-url-help"
+                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-clay-600 text-sm font-medium"
+                />
+              </div>
+              <p id="review-url-help" className="mt-1.5 text-xs text-slate-500">
+                Your Google, Checkatrade, or Trustpilot review page. After a job is paid you can send it to the customer
+                in one tap. In Google Business Profile, tap &ldquo;Ask for reviews&rdquo; to copy your link.
+              </p>
+              {profile.googleReviewUrl && !cleanReviewUrl(profile.googleReviewUrl) && (
+                <p className="mt-1.5 text-sm font-semibold text-red-700">That doesn&apos;t look like a web link. Copy the full link and paste it here.</p>
+              )}
             </div>
           </div>
         </div>

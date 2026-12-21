@@ -1,6 +1,6 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { Quote, Customer, BusinessProfile, Job, Invoice, SavedQuoteTemplate } from "./storage";
-import { normalizeStoredInvoice } from "./invoice-rules.mjs";
+import { isInvoiceNumberClash, nextInvoiceNumber, normalizeStoredInvoice } from "./invoice-rules.mjs";
 import { normalizeStoredTemplate } from "./quote-template-rules.mjs";
 import {
   roundMoney,
@@ -12,6 +12,8 @@ import {
   clampValidityDays,
 } from "./quote-rules.mjs";
 import { profileUpsertOptions } from "./profile-sync.mjs";
+import { RATE_COLUMNS, missingProfileColumns } from "./account-rates.mjs";
+import { cleanReviewUrl } from "./review-request.mjs";
 import { chargesVat } from "./vat.mjs";
 import { londonDateOf, todayInLondon } from "./london-date.mjs";
 import { cleanRebookDate, cleanRebookMonths } from "./rebook-rules.mjs";
@@ -194,6 +196,7 @@ export function mapRowToProfile(row: Record<string, unknown>): BusinessProfile {
     quoteValidityDays: Number(row.quote_validity_days ?? 30),
     termsAndConditions: row.terms_and_conditions ? String(row.terms_and_conditions) : undefined,
     logoUrl: row.logo_url ? String(row.logo_url) : "",
+    googleReviewUrl: cleanReviewUrl(row.google_review_url),
   };
 }
 
@@ -452,7 +455,10 @@ export type ProfileCloudResult =
 const PROFILE_SAVE_ERROR =
   "Your business details did not save to your account. Check your connection and try again.";
 
-export async function syncProfileToCloud(profile: BusinessProfile): Promise<ProfileCloudResult> {
+export async function syncProfileToCloud(
+  profile: BusinessProfile,
+  rateColumns?: Record<string, unknown> | null
+): Promise<ProfileCloudResult> {
   const sb = getSupabase();
   if (!sb) return { ok: true, cloud: false };
 
@@ -484,9 +490,18 @@ export async function syncProfileToCloud(profile: BusinessProfile): Promise<Prof
       quote_validity_days: profile.quoteValidityDays,
       terms_and_conditions: profile.termsAndConditions || null,
       logo_url: profile.logoUrl || null,
+      google_review_url: cleanReviewUrl(profile.googleReviewUrl) || null,
+      ...(rateColumns || {}),
       updated_at: new Date().toISOString(),
     };
     let { error } = await sb.from("profiles").upsert(profileRow, profileUpsertOptions());
+    // Until 20261221120000_profile_rates_and_review_link.sql runs, rates and the review link stay on this phone.
+    if (error && missingProfileColumns(error)) {
+      const withoutNew = Object.fromEntries(
+        Object.entries(profileRow).filter(([key]) => key !== "google_review_url" && !RATE_COLUMNS.includes(key))
+      );
+      ({ error } = await sb.from("profiles").upsert(withoutNew, profileUpsertOptions()));
+    }
     // Until 20261202120000_quote_payment_schedule.sql runs, the wording stays on this phone.
     if (error && /default_deposit_covers/i.test(error.message || "")) {
       const withoutCovers = Object.fromEntries(
@@ -539,6 +554,40 @@ export async function updateCloudQuoteStatus(
     return !error;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Saves the rates the trade chose to their account, so another phone uses them.
+ * Does nothing before the business profile exists or before the migration runs.
+ */
+export async function syncRatesToCloud(rateColumns: Record<string, unknown> | null): Promise<boolean> {
+  const sb = getSupabase();
+  if (!sb || !rateColumns) return false;
+  try {
+    const { data: userData } = await sb.auth.getSession();
+    const ownerId = userData.session?.user?.id;
+    if (!ownerId) return false;
+    const { error } = await sb.from("profiles").update(rateColumns).eq("owner_id", ownerId);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/** The rates saved on the account, or null when there are none (or the columns are not there yet). */
+export async function fetchCloudRates(): Promise<Record<string, unknown> | null> {
+  const sb = getSupabase();
+  if (!sb) return null;
+  try {
+    const { data: userData } = await sb.auth.getSession();
+    const ownerId = userData.session?.user?.id;
+    if (!ownerId) return null;
+    const { data, error } = await sb.from("profiles").select(RATE_COLUMNS.join(",")).eq("owner_id", ownerId).maybeSingle();
+    if (error || !data) return null;
+    return data as unknown as Record<string, unknown>;
+  } catch {
+    return null;
   }
 }
 
@@ -752,6 +801,9 @@ export async function fetchCloudJobs(): Promise<Job[] | null> {
   }
 }
 
+/** Sent when an invoice had to take a new number to save to the account. */
+export const INVOICE_RENUMBERED_EVENT = "chuffed_invoice_renumbered";
+
 // Invoices Cloud Sync
 export async function syncInvoiceToCloud(invoice: Invoice): Promise<CloudSyncResult> {
   const sb = getSupabase();
@@ -761,7 +813,7 @@ export async function syncInvoiceToCloud(invoice: Invoice): Promise<CloudSyncRes
     const ownerId = userData.session?.user?.id;
     if (!ownerId) return CLOUD_SKIPPED;
 
-    const { error } = await sb.from("invoices").upsert({
+    const row = {
       id: invoice.id,
       number: invoice.number,
       token: invoice.token,
@@ -803,7 +855,20 @@ export async function syncInvoiceToCloud(invoice: Invoice): Promise<CloudSyncRes
       accreditations: invoice.accreditations || [],
       terms_and_conditions: invoice.termsAndConditions || null,
       created_at: invoice.createdAt,
-    });
+    };
+    let { error } = await sb.from("invoices").upsert(row);
+    if (error && isInvoiceNumberClash(error)) {
+      // Another phone already used this number for this account. Take the next free one.
+      const { data: taken } = await sb.from("invoices").select("number").eq("owner_id", ownerId);
+      const used = (taken || []).map((entry: { number?: string | null }) => String(entry.number || ""));
+      const number = nextInvoiceNumber([...used, invoice.number]);
+      ({ error } = await sb.from("invoices").upsert({ ...row, number }));
+      if (!error && typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent(INVOICE_RENUMBERED_EVENT, { detail: { id: invoice.id, number } })
+        );
+      }
+    }
     return error ? cloudFailed(error) : CLOUD_SAVED;
   } catch (caught) {
     return cloudFailed(caught);
