@@ -6,6 +6,16 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ## [Unreleased]
 
+### Added
+
+- Before the first quote is priced, the quote builder asks you to confirm your hourly rate. The figure already in this browser is shown so you can keep it or change it. The day-rate calculator stays a way to work a rate out; its example is not filled in as your rate. After you confirm, later quotes use that rate until you change it in Settings or the calculator. No database migration.
+- Expand to professional scope keeps your original notes in a row under the box, so you can check the rewrite against what you typed. No database migration.
+- An empty quote builder says the draft is kept in this browser and to use Recover if you leave and come back. No database migration.
+
+### Changed
+
+- Better and Premium still add 15% and 30%, with the same £25 and £45 floors, but only on materials and services. Labour stays the same on every tier when the hours do not change. A one-switch job no longer uses the downlight and socket list. A job that replaces radiators and paints a room lists both kinds of work. No database migration.
+
 ### Fixed
 
 - Better and Premium now list only extras. A radiator quote that already prices TRVs and inhibitor no longer says Better adds those same items. No database migration.

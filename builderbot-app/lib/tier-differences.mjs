@@ -1,6 +1,6 @@
 // What Standard includes, and what Better and Premium change, in words a
-// homeowner can compare. The extra money is still the same percentage of the
-// net price. These lines never carry a price of their own.
+// homeowner can compare. The extra money is a percentage of the materials and
+// services, not of the labour. These lines never carry a price of their own.
 //
 // An older quote has no `changes` list. Leave it that way: the prices still
 // show, and the page does not invent a difference.
@@ -16,6 +16,9 @@ export const TIER_CHANGES_PROMPT =
   "Do not repeat Standard's work there. Do not list a material or a task on Better or Premium if that same material or task is already a priced line on the quote, such as thermostatic valves, TRVs, or inhibitor. " +
   "Do not put dust sheets, masking, a clean-up, or anything described as standard or included as standard on Better or Premium. Those belong on Standard, when they are part of the job. " +
   "Every Better and Premium bullet must name a real upgrade: a different material, extra preparation, an extra coat, a finer finish, or an extra item. " +
+  "Match every bullet to this job. A one-switch replacement is not a downlight, socket, or rewire job. " +
+  "If the notes include more than one kind of work, such as radiators and painting, Standard must mention each kind of work, and Better and Premium must only change parts of that same work. " +
+  "Do not describe extra labour when the hours stay the same. " +
   "Do not put prices, percentages, or pound amounts in the bullets. " +
   "Do not claim Gas Safe, NICEIC, or any other registration unless the notes say so.";
 
@@ -120,6 +123,23 @@ const PACKS = {
       "A higher-output or designer radiator you agree before we order",
       "Chrome valves to suit the new radiator",
       "Every radiator in the house bled and balanced",
+    ],
+  },
+  "light-switch": {
+    standard: [
+      "The old switch taken off and the new one fitted",
+      "The circuit isolated, then tested when we finish",
+      "The faceplate left straight and the area tidy",
+    ],
+    better: [
+      "A metal or screwless faceplate instead of plain white plastic",
+      "The back box checked, and replaced if it is cracked",
+      "The switch labelled so you know which light it works",
+    ],
+    premium: [
+      "A faceplate finish you agree before we fit it",
+      "The cable checked where it enters the back box",
+      "A spare matching faceplate left with you",
     ],
   },
   electrical: {
@@ -732,11 +752,96 @@ function isConsumerUnitJob(text) {
 /**
  * @param {string} text
  */
+function mentionsRadiator(text) {
+  return /\bradiators?\b|\btrvs?\b/.test(String(text || "").toLowerCase());
+}
+
+function mentionsDecorating(text) {
+  return /\bpaint|\bdecorat|repaint|emulsion|satinwood|wallpaper|\bgloss\b/.test(String(text || "").toLowerCase());
+}
+
+function isLightSwitchJob(text) {
+  const value = String(text || "").toLowerCase();
+  if (!/\b(?:light\s+)?switch(?:es)?\b|\b1-?gang\b/.test(value)) return false;
+  if (/downlight|rewire|consumer unit|fuse board|fuseboard|socket/.test(value)) return false;
+  return true;
+}
+
+/**
+ * Independent job kinds in the notes, so a mixed job is not collapsed to the
+ * first matching trade word.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function detectJobKinds(text) {
+  const value = String(text || "");
+  const kinds = [];
+  if (mentionsRadiator(value)) kinds.push("radiator");
+  if (mentionsDecorating(value)) {
+    kinds.push(customerSuppliesPaint(value) ? "decorating-customer-paint" : "decorating");
+  }
+  if (isLightSwitchJob(value)) kinds.push("light-switch");
+  return kinds;
+}
+
+/**
+ * @param {{ standard: string[], better: string[], premium: string[] }} left
+ * @param {{ standard: string[], better: string[], premium: string[] }} right
+ */
+function mergeChangeSets(left, right) {
+  const take = (first, second) => {
+    const lines = [];
+    const seen = new Set();
+    for (const line of [...first.slice(0, 2), ...second.slice(0, 2), ...first.slice(2), ...second.slice(2)]) {
+      const text = cleanBullet(line);
+      if (!text || seen.has(text.toLowerCase())) continue;
+      seen.add(text.toLowerCase());
+      lines.push(text);
+      if (lines.length === 4) break;
+    }
+    return lines;
+  };
+  return {
+    standard: take(left.standard, right.standard),
+    better: take(left.better, right.better),
+    premium: take(left.premium, right.premium),
+  };
+}
+
+function jobText(context = {}) {
+  const items = Array.isArray(context.items) ? context.items : [];
+  const quoted = [context.title, ...items.map((item) => (item && item.description) || "")].filter(Boolean).join("\n");
+  return `${quoted}\n${String(context.notes || "")}\n${String(context.trade || "")}`;
+}
+
+/**
+ * True when the bullets belong to this job. A switch job must not talk about
+ * downlights. A radiator-and-paint job must mention the radiators.
+ * @param {{ standard?: string[], better?: string[], premium?: string[] } | null | undefined} changes
+ * @param {{ notes?: unknown, trade?: unknown, title?: unknown, items?: unknown }} [context]
+ */
+export function tierChangesFitJob(changes, context = {}) {
+  if (!changes) return false;
+  const text = jobText(context);
+  const kinds = detectJobKinds(text);
+  const bullets = [...(changes.standard || []), ...(changes.better || []), ...(changes.premium || [])]
+    .join(" ")
+    .toLowerCase();
+  if (kinds.includes("light-switch") && /downlight|usb socket|fire-rated hood|socket plate|fire hood/.test(bullets)) {
+    return false;
+  }
+  if (kinds.includes("radiator") && kinds.some((kind) => kind.startsWith("decorating"))) {
+    if (!/radiator/.test((changes.standard || []).join(" ").toLowerCase())) return false;
+  }
+  return true;
+}
+
 function matchPack(text) {
   const value = String(text || "").toLowerCase();
   if (!value.trim()) return "";
   if (isConsumerUnitJob(value)) return "consumer-unit";
   if (/\b(?:combis?|boilers?)\b/.test(value)) return "boiler";
+  if (isLightSwitchJob(value)) return "light-switch";
   if (/emulsion|satinwood|decorators caulk|vinyl matt|painting & decorating/.test(value)) return "decorating";
   if (/featheredge|gravel board/.test(value)) return "fencing";
   if (/sandstone|block paving|paving slab|sub-base|outdoor paving/.test(value)) return "paving";
@@ -804,16 +909,24 @@ export function selectTierPack(context = {}) {
   const quoted = [context.title, ...items.map((item) => (item && item.description) || "")].filter(Boolean).join("\n");
   const notes = String(context.notes || "");
   const trade = String(context.trade || "");
+  const kinds = detectJobKinds(`${quoted}\n${notes}`);
+  if (kinds.includes("radiator") && kinds.some((kind) => kind.startsWith("decorating"))) {
+    return "mixed-radiator-decorating";
+  }
+  if (kinds.includes("light-switch") && kinds.length === 1) return "light-switch";
   let pack = matchPack(quoted) || matchPack(`${notes}\n${trade}`) || matchTrade(trade) || "general";
   // A radiator job is plumbing, but the tap and waste wording does not fit it.
   if (
     (pack === "plumbing" || pack === "small-repair" || pack === "general") &&
-    /\bradiators?\b|\btrvs?\b/.test(`${quoted}\n${notes}`.toLowerCase())
+    mentionsRadiator(`${quoted}\n${notes}`)
   ) {
     pack = "radiator";
   }
   if (pack === "decorating" && customerSuppliesPaint(`${notes}\n${quoted}`)) {
     pack = "decorating-customer-paint";
+  }
+  if (pack === "electrical" && isLightSwitchJob(`${quoted}\n${notes}`)) {
+    pack = "light-switch";
   }
   return pack;
 }
@@ -823,17 +936,22 @@ export function selectTierPack(context = {}) {
  */
 export function fallbackTierChanges(context = {}) {
   const packName = selectTierPack(context);
-  const pack = PACKS[packName] || PACKS.general;
-  return changesOnlyExtras(
-    {
-      standard: pack.standard.slice(),
-      better: pack.better.slice(),
-      premium: pack.premium.slice(),
-    },
-    context.items,
-    packName,
-    context.notes
-  );
+  const kinds = detectJobKinds(jobText(context));
+  let pack;
+  if (packName === "mixed-radiator-decorating") {
+    const decoratingName = kinds.includes("decorating-customer-paint")
+      ? "decorating-customer-paint"
+      : "decorating";
+    pack = mergeChangeSets(PACKS.radiator, PACKS[decoratingName]);
+  } else {
+    const chosen = PACKS[packName] || PACKS.general;
+    pack = {
+      standard: chosen.standard.slice(),
+      better: chosen.better.slice(),
+      premium: chosen.premium.slice(),
+    };
+  }
+  return changesOnlyExtras(pack, context.items, packName === "mixed-radiator-decorating" ? "radiator" : packName, context.notes);
 }
 
 /**
@@ -847,7 +965,9 @@ export function resolveTierChanges(context) {
   const items = Array.isArray(context.items) ? context.items : [];
   const pack = selectTierPack(context);
   const fromModel = sanitizeTierChanges(context.tierChanges);
-  if (fromModel) return changesOnlyExtras(fromModel, items, pack, context.notes);
+  if (fromModel && tierChangesFitJob(fromModel, context)) {
+    return changesOnlyExtras(fromModel, items, pack === "mixed-radiator-decorating" ? "radiator" : pack, context.notes);
+  }
   const hasHint = Boolean(
     String(context.notes || "").trim() ||
       String(context.trade || "").trim() ||

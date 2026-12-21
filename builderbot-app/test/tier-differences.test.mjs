@@ -29,8 +29,8 @@ test("a quote with no job keeps the old upgrade line and the same prices", () =>
   const items = [{ id: "1", type: "labor", description: "Labour", quantity: 4, unit: "hrs", rate: 50 }];
   const options = buildChoiceOptions(items, false, 0);
   assert.equal(options[0].total, 200);
-  assert.equal(extraRate(options[1]), 30);
-  assert.equal(extraRate(options[2]), 60);
+  assert.equal(extraRate(options[1]), 25);
+  assert.equal(extraRate(options[2]), 45);
   assert.equal(options[1].items.at(-1).description, "Upgraded materials and a neater finish");
   assert.equal(options[1].changes, undefined);
   assert.deepEqual(visibleTierChanges(options[1]), []);

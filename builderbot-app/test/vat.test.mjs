@@ -98,7 +98,7 @@ test("a missing VAT flag means no VAT, and entered prices stay excluding VAT", (
   assert.equal(invoiceTotals(items, undefined).vat, 0);
 });
 
-test("Better and Premium stay 15% and 30% of the net, then VAT is added", () => {
+test("Better and Premium stay 15% and 30% of the upgradeable net, then VAT is added", () => {
   const items = [{ id: "1", description: "Labour", quantity: 1, unit: "job", rate: 400 }];
   const withVat = buildChoiceOptions(items, true, 0);
   assert.equal(withVat[0].subtotal, 400);

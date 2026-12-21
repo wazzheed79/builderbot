@@ -2,14 +2,38 @@ import { recalculateQuoteTotals, roundMoney } from "./quote-rules.mjs";
 import { resolveTierChanges, tierUpgradeSummary } from "./tier-differences.mjs";
 
 /**
+ * Labour stays on every tier. Better and Premium only uplift the parts that
+ * can change: materials and services. A line with no type still counts as
+ * materials, matching the rest of the quote.
+ * @param {{ type?: string }} item
+ */
+export function isLabourLine(item) {
+  const type = String(item?.type || "").toLowerCase();
+  return type === "labor" || type === "labour";
+}
+
+/**
+ * The amount Better and Premium may uplift. Labour is left out, because the
+ * hours stay the same when the work is the same.
+ * @param {Array<{ type?: string, quantity?: number, rate?: number }>} items
+ */
+export function upgradeableSubtotal(items = []) {
+  return (Array.isArray(items) ? items : []).reduce((sum, item) => {
+    if (isLabourLine(item)) return sum;
+    return sum + (Number(item.quantity) || 0) * (Number(item.rate) || 0);
+  }, 0);
+}
+
+/**
  * Up to three optional prices from one set of lines.
  * Standard keeps the lines as they are. Better and Premium add one extra line.
- * The extra is still 15% and 30% of the net (with the same £25 and £45 floors).
- * When the job is known, that line names the difference and `changes` lists it
- * in short points. With no job to go on, the older general line is kept.
+ * The extra is 15% and 30% of the materials and services (with the same £25
+ * and £45 floors). Labour is copied unchanged. When the job is known, that
+ * line names the difference and `changes` lists it in short points. With no
+ * job to go on, the older general line is kept.
  * A quote with no options, or only one, stays a single price.
  * @param {Array<{ type?: string, description: string, quantity: number, unit: string, rate: number, id?: string, usualPrice?: boolean, rateSource?: string }>} items
- * @param {boolean} [vatEnabled] True only when this quote charges VAT. The 15% and 30% extras are of the net, before VAT.
+ * @param {boolean} [vatEnabled] True only when this quote charges VAT. The 15% and 30% extras are of the upgradeable net, before VAT.
  * @param {number} depositPercent
  * @param {{ notes?: string, trade?: string, title?: string, items?: unknown[], tierChanges?: unknown } | null} [context]
  */
@@ -24,9 +48,9 @@ export function buildChoiceOptions(items = [], vatEnabled = false, depositPercen
     ...(item.usualPrice ? { usualPrice: true } : {}),
     ...(item.rateSource === "list" || item.rateSource === "settings" ? { rateSource: item.rateSource } : {}),
   }));
-  const subtotal = base.reduce((sum, item) => sum + item.quantity * item.rate, 0);
-  const betterExtra = roundMoney(Math.max(25, subtotal * 0.15));
-  const premiumExtra = roundMoney(Math.max(45, subtotal * 0.3));
+  const upgradeable = upgradeableSubtotal(base);
+  const betterExtra = roundMoney(Math.max(25, upgradeable * 0.15));
+  const premiumExtra = roundMoney(Math.max(45, upgradeable * 0.3));
   const changes = resolveTierChanges(
     context
       ? {

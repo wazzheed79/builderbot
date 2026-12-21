@@ -136,7 +136,15 @@ function chooseFallbackKind(lower, trade = "") {
   }
   if (isAmbiguousTileRepair(lower) && family !== "bathroom") return "small-repair";
   // "Double panel radiator" is not a fence panel.
-  if (/\bradiators?\b/.test(lower) && !mentionsBoiler(lower) && !isFullKitchenFit(lower)) return "plumbing-repair";
+  // A radiator job that also paints a room is mixed, not a plumbing call-out.
+  if (
+    /\bradiators?\b/.test(lower) &&
+    !mentionsBoiler(lower) &&
+    !isFullKitchenFit(lower) &&
+    !(/\bpaint|\bdecorat|repaint/.test(lower))
+  ) {
+    return "plumbing-repair";
+  }
   if (
     isKitchenSinkRepair(lower) ||
     (family === "plumbing" && isPlumbingRepairJob(lower) && !isFullKitchenFit(lower) && !mentionsBoiler(lower))
@@ -144,6 +152,39 @@ function chooseFallbackKind(lower, trade = "") {
     return "plumbing-repair";
   }
   return null;
+}
+
+function decoratingRoomItems() {
+  return [
+    {
+      type: "material",
+      description: "Trade Vinyl Matt Emulsion (Walls & Ceilings) - 10L",
+      quantity: 2,
+      unit: "tubs",
+      rate: 42.0,
+    },
+    {
+      type: "material",
+      description: "Durable Undercoat & Satinwood Gloss (Woodwork & Skirtings)",
+      quantity: 1,
+      unit: "can",
+      rate: 34.0,
+    },
+    {
+      type: "material",
+      description: "Flexible Decorators Caulk, Fine Surface Filler, and Sanding Abrasives",
+      quantity: 1,
+      unit: "pack",
+      rate: 28.0,
+    },
+    {
+      type: "labor",
+      description: "Sanding, filling blemishes, masking, 2 coats emulsion, and gloss application",
+      quantity: 14,
+      unit: "hrs",
+      rate: 38.0,
+    },
+  ];
 }
 
 function plumbingRepairItems() {
@@ -279,7 +320,15 @@ export function estimateTradeJob(notes = "", trade = "", pricingMemory = null, p
   let markRough = false;
   const kind = chooseFallbackKind(lower, trade);
 
-  if (kind === "roof-tiles" || kind === "roofing") {
+  const mixedRadiatorPaint =
+    /\bradiators?\b/.test(lower) && /\bpaint|\bdecorat|repaint/.test(lower) && !mentionsBoiler(lower);
+
+  if (mixedRadiatorPaint) {
+    title = "Radiator Replacement & Decorating";
+    suggestedDepositPercent = 20;
+    markRough = true;
+    items.push(...plumbingRepairItems(), ...decoratingRoomItems());
+  } else if (kind === "roof-tiles" || kind === "roofing") {
     title = "Roofing Repair & Weatherproofing";
     if (kind === "roof-tiles") {
       suggestedDepositPercent = 0;
@@ -507,36 +556,7 @@ export function estimateTradeJob(notes = "", trade = "", pricingMemory = null, p
   ) {
     title = "Painting & Decorating Works";
     suggestedDepositPercent = 15;
-    items.push(
-      {
-        type: "material",
-        description: "Trade Vinyl Matt Emulsion (Walls & Ceilings) - 10L",
-        quantity: 2,
-        unit: "tubs",
-        rate: 42.0,
-      },
-      {
-        type: "material",
-        description: "Durable Undercoat & Satinwood Gloss (Woodwork & Skirtings)",
-        quantity: 1,
-        unit: "can",
-        rate: 34.0,
-      },
-      {
-        type: "material",
-        description: "Flexible Decorators Caulk, Fine Surface Filler, and Sanding Abrasives",
-        quantity: 1,
-        unit: "pack",
-        rate: 28.0,
-      },
-      {
-        type: "labor",
-        description: "Sanding, filling blemishes, masking, 2 coats emulsion, and gloss application",
-        quantity: 14,
-        unit: "hrs",
-        rate: 38.0,
-      }
-    );
+    items.push(...decoratingRoomItems());
   } else if (
     /\bdoors?\b/.test(lower) ||
     lower.includes("skirting") ||

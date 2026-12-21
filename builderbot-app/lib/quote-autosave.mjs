@@ -42,6 +42,7 @@ export function trimWorkingDraft(draft, nowIso) {
     clientEmail: String(draft.clientEmail || "").slice(0, 200),
     quoteTitle: String(draft.quoteTitle || "").slice(0, 180),
     notesInput: String(draft.notesInput || "").slice(0, 8000),
+    originalNotes: String(draft.originalNotes || "").slice(0, 8000),
     items: Array.isArray(draft.items) ? draft.items.slice(0, MAX_ITEMS) : [],
     photos,
     photosOmitted: rawPhotos.length > photos.length,
