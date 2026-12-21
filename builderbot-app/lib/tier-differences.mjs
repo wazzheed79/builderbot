@@ -814,6 +814,63 @@ function jobText(context = {}) {
   return `${quoted}\n${String(context.notes || "")}\n${String(context.trade || "")}`;
 }
 
+const NUMBER_WORDS = "two|three|four|five|six|seven|eight|nine|ten|both|all|several";
+const FLUSH = /\b(?:power\s*-?\s*flush(?:ed|ing)?|powerflush(?:ed|ing)?|system flush|flush(?:ed|ing)? (?:the |out the )?(?:heating )?system|chemical flush)\b/i;
+
+/**
+ * True when the job is for more than one radiator ("3 radiators", "two rads",
+ * or a radiator line with a quantity over 1).
+ * @param {{ notes?: unknown, title?: unknown, items?: unknown }} context
+ */
+function manyRadiators(context = {}) {
+  const items = Array.isArray(context.items) ? context.items : [];
+  if (
+    items.some(
+      (item) => item && /\b(?:radiators?|rads?)\b/i.test(String(item.description || "")) && Number(item.quantity) > 1
+    )
+  ) {
+    return true;
+  }
+  const text = jobText(context);
+  return (
+    /\bradiators\b/i.test(text) ||
+    new RegExp(`\\b(?:[2-9]|\\d{2,}|${NUMBER_WORDS})\\s+(?:new\\s+|old\\s+|double\\s+panel\\s+|single\\s+panel\\s+)?(?:radiators?|rads)\\b`, "i").test(text)
+  );
+}
+
+/**
+ * Radiator wording that matches the job: plural when more than one radiator
+ * is being changed, and a line for a system flush that is on the quote
+ * (TestMyBuild 19 Dec: "the old radiator" on a two-radiator job, no flush).
+ * @param {{ standard: string[], better: string[], premium: string[] } | null} changes
+ * @param {{ notes?: unknown, title?: unknown, items?: unknown }} context
+ */
+function fitRadiatorWording(changes, context = {}) {
+  if (!changes) return changes;
+  const text = jobText(context);
+  if (!/\b(?:radiators?|rads?)\b/i.test(text)) return changes;
+  const plural = manyRadiators(context);
+  const fix = (line) =>
+    plural
+      ? String(line)
+          .replace(/\b(the (?:old |new )?)radiator\b(?!s)/gi, (_, lead) => `${lead}radiators`)
+          .replace(/^A higher-output or designer radiator\b/i, "Higher-output or designer radiators")
+      : line;
+  const out = {
+    standard: (changes.standard || []).map(fix),
+    better: (changes.better || []).map(fix),
+    premium: (changes.premium || []).map(fix),
+  };
+  const all = [...out.standard, ...out.better, ...out.premium].join(" ");
+  if (FLUSH.test(text) && !/\bflush/i.test(all)) {
+    const at = out.standard.findIndex((line) => /\bdrained\b/i.test(line));
+    const line = "The heating system flushed through, as priced";
+    if (at >= 0) out.standard.splice(at + 1, 0, line);
+    else out.standard.unshift(line);
+  }
+  return out;
+}
+
 /**
  * True when the bullets belong to this job. A switch job must not talk about
  * downlights. A radiator-and-paint job must mention the radiators.
@@ -951,7 +1008,10 @@ export function fallbackTierChanges(context = {}) {
       premium: chosen.premium.slice(),
     };
   }
-  return changesOnlyExtras(pack, context.items, packName === "mixed-radiator-decorating" ? "radiator" : packName, context.notes);
+  return fitRadiatorWording(
+    changesOnlyExtras(pack, context.items, packName === "mixed-radiator-decorating" ? "radiator" : packName, context.notes),
+    context
+  );
 }
 
 /**
@@ -966,7 +1026,10 @@ export function resolveTierChanges(context) {
   const pack = selectTierPack(context);
   const fromModel = sanitizeTierChanges(context.tierChanges);
   if (fromModel && tierChangesFitJob(fromModel, context)) {
-    return changesOnlyExtras(fromModel, items, pack === "mixed-radiator-decorating" ? "radiator" : pack, context.notes);
+    return fitRadiatorWording(
+      changesOnlyExtras(fromModel, items, pack === "mixed-radiator-decorating" ? "radiator" : pack, context.notes),
+      context
+    );
   }
   const hasHint = Boolean(
     String(context.notes || "").trim() ||

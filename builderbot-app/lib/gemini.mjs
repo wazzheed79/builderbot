@@ -20,6 +20,12 @@ export const GEMINI_REQUEST_TIMEOUT_MS = 55_000;
 // the rate-limit and quota checks around the 55 second Gemini call.
 export const GEMINI_ROUTE_MAX_DURATION_SECONDS = 90;
 
+// A fixed seed asks Gemini to give the same answer to the same request, so
+// the same job notes do not come back as 1 hour one time and half an hour the
+// next (TestMyBuild, 21 Dec). Google calls this best effort. Temperature is
+// left at the model default, as Google advises for Gemini 3.
+export const GEMINI_QUOTE_SEED = 2112;
+
 const MODEL_ID = /^[A-Za-z0-9._-]{1,80}$/;
 
 /**

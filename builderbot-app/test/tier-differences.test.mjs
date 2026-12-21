@@ -358,3 +358,24 @@ test("a radiator job gets radiator wording, not tap and waste wording", () => {
   assert.doesNotMatch(text, /mixer tap|waste trap|slow waste/i);
   assert.match(text, /radiator/i);
 });
+
+test("radiator wording is plural for several radiators and mentions a priced flush (TestMyBuild 19 Dec)", () => {
+  const two = fallbackTierChanges({
+    notes: "Replace 2 radiators in the back bedroom and lounge, power flush the system, refill and bleed.",
+    items: [
+      { type: "material", description: "Double panel radiator 600x1000", quantity: 2, unit: "each", rate: 95 },
+      { type: "service", description: "Power flush heating system", quantity: 1, unit: "job", rate: 350 },
+    ],
+  });
+  const text = [...two.standard, ...two.better, ...two.premium].join(" | ");
+  assert.doesNotMatch(text, /\bthe (?:old |new )?radiator\b(?!s)/i, text);
+  assert.match(two.standard.join(" "), /old radiators drained/i);
+  assert.match(two.standard.join(" "), /flushed/i);
+
+  const one = fallbackTierChanges({
+    notes: "Replace the living room radiator, refill and bleed.",
+    items: [{ type: "material", description: "Double panel radiator 600x1000", quantity: 1, unit: "each", rate: 95 }],
+  });
+  assert.match(one.standard.join(" "), /old radiator drained/i);
+  assert.doesNotMatch(one.standard.join(" "), /flush/i);
+});

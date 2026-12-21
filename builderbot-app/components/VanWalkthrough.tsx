@@ -325,9 +325,9 @@ export default function VanWalkthrough({
 
   return (
     <div
-      className={`mx-auto flex w-full max-w-2xl flex-col gap-4 rounded-3xl border border-slate-800 bg-slate-950 p-4 text-slate-100 shadow-2xl sm:p-6 ${standalone ? "my-6" : ""}`}
+      className={`mx-auto flex w-full max-w-2xl flex-col gap-4 rounded-3xl border border-stone-800 bg-ink p-4 text-stone-100 shadow-2xl sm:p-6 ${standalone ? "my-6" : ""}`}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+      <div className="flex items-center justify-between gap-2 border-b border-stone-800 pb-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-clay-700 text-sm font-black text-white">
             CQ
@@ -341,7 +341,7 @@ export default function VanWalkthrough({
                 Interactive
               </span>
             </div>
-            <p className="hidden truncate text-xs text-slate-400 sm:block">From the van to an invoice</p>
+            <p className="hidden truncate text-xs text-stone-400 sm:block">From the van to an invoice</p>
           </div>
         </div>
 
@@ -349,14 +349,14 @@ export default function VanWalkthrough({
           <button
             type="button"
             onClick={toggleVoice}
-            className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-bold text-slate-200 hover:bg-slate-800"
+            className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-stone-700 bg-stone-900 px-3 text-xs font-bold text-stone-200 hover:bg-stone-800"
             aria-pressed={voiceEnabled}
             aria-label={voiceEnabled ? "Mute narration" : "Unmute narration"}
           >
             {voiceEnabled ? (
               <Volume2 className="h-5 w-5 text-amber-400" aria-hidden="true" />
             ) : (
-              <VolumeX className="h-5 w-5 text-slate-400" aria-hidden="true" />
+              <VolumeX className="h-5 w-5 text-stone-400" aria-hidden="true" />
             )}
             <span className="hidden sm:inline">{voiceEnabled ? "Voice on" : "Voice off"}</span>
           </button>
@@ -366,7 +366,7 @@ export default function VanWalkthrough({
               type="button"
               ref={closeButtonRef}
               onClick={onClose}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 hover:text-white"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-stone-700 bg-stone-900 text-stone-200 hover:bg-stone-800 hover:text-white"
               aria-label="Close walkthrough"
             >
               <X className="h-5 w-5" aria-hidden="true" />
@@ -391,7 +391,7 @@ export default function VanWalkthrough({
               className={`flex min-h-11 flex-col items-center justify-center rounded-xl border px-1 py-1 text-center ${
                 active
                   ? "border-amber-500 bg-amber-600/20 font-bold text-amber-400"
-                  : "border-slate-800 bg-slate-900 font-medium text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                  : "border-stone-800 bg-stone-900 font-medium text-stone-400 hover:border-stone-700 hover:text-stone-200"
               }`}
             >
               <span className="text-[11px] opacity-75">{item.stepNumber}</span>
@@ -401,9 +401,9 @@ export default function VanWalkthrough({
         })}
       </div>
 
-      <div className="relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-2xl border-2 border-slate-800 bg-slate-900 p-4 shadow-inner sm:p-5">
+      <div className="relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-2xl border-2 border-stone-800 bg-stone-900 p-4 shadow-inner sm:p-5">
         <div>
-          <div className="mb-3 flex items-start justify-between gap-2 border-b border-slate-800/80 pb-2">
+          <div className="mb-3 flex items-start justify-between gap-2 border-b border-stone-800/80 pb-2">
             <h3 className="flex items-center gap-2 text-xs font-bold text-white sm:text-sm">
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-xs font-black text-amber-400">
                 {scene.stepNumber}
@@ -427,7 +427,7 @@ export default function VanWalkthrough({
                 </span>
               </div>
 
-              <div className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 py-3" aria-hidden="true">
+              <div className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-800 bg-stone-950 py-3" aria-hidden="true">
                 <span className="h-3 w-1.5 rounded-full bg-amber-500 motion-safe:animate-pulse" />
                 <span className="h-6 w-1.5 rounded-full bg-amber-400 motion-safe:animate-bounce" />
                 <span className="h-8 w-1.5 rounded-full bg-amber-500 motion-safe:animate-pulse" />
@@ -437,14 +437,14 @@ export default function VanWalkthrough({
                 <span className="h-3 w-1.5 rounded-full bg-emerald-400 motion-safe:animate-pulse" />
               </div>
 
-              <div className="space-y-1 rounded-xl border border-slate-800 bg-slate-950 p-3.5">
-                <p className="text-[10px] font-bold uppercase text-slate-500">Example of what you might say</p>
+              <div className="space-y-1 rounded-xl border border-stone-800 bg-stone-950 p-3.5">
+                <p className="text-[10px] font-bold uppercase text-stone-500">Example of what you might say</p>
                 <p className="text-xs font-semibold leading-relaxed text-white sm:text-sm">
                   &ldquo;En-suite shower replacement. Supply and fit thermostatic bar shower kit, riser rail, and chrome heated towel rail. 1 day on site.&rdquo;
                 </p>
               </div>
 
-              <p className="flex items-start gap-1 text-xs text-slate-400">
+              <p className="flex items-start gap-1 text-xs text-stone-400">
                 <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
                 <span>Talk or type, in Safari or Chrome on your phone. You read the result before anyone else does.</span>
               </p>
@@ -457,40 +457,40 @@ export default function VanWalkthrough({
                 <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
                   Example prices you can edit
                 </span>
-                <span className="font-mono text-xs text-slate-400">Sample</span>
+                <span className="font-mono text-xs text-stone-400">Sample</span>
               </div>
 
-              <div className="divide-y divide-slate-800/80 rounded-xl border border-slate-800 bg-slate-950 text-xs">
+              <div className="divide-y divide-stone-800/80 rounded-xl border border-stone-800 bg-stone-950 text-xs">
                 <div className="flex items-center justify-between gap-3 p-2.5">
-                  <span className="text-slate-200">Thermostatic bar shower kit and riser rail</span>
+                  <span className="text-stone-200">Thermostatic bar shower kit and riser rail</span>
                   <span className="font-bold tabular-nums text-white">£245.00</span>
                 </div>
                 <div className="flex items-center justify-between gap-3 p-2.5">
-                  <span className="text-slate-200">Chrome heated towel rail</span>
+                  <span className="text-stone-200">Chrome heated towel rail</span>
                   <span className="font-bold tabular-nums text-white">£165.00</span>
                 </div>
                 <div className="flex items-center justify-between gap-3 p-2.5">
-                  <span className="text-slate-200">Plumbing labour, 8 hours at £55</span>
+                  <span className="text-stone-200">Plumbing labour, 8 hours at £55</span>
                   <span className="font-bold tabular-nums text-white">£440.00</span>
                 </div>
               </div>
 
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-stone-400">
                 These figures are an example. A real quote uses an AI draft or a rough estimate, and you change any price before it is sent.
               </p>
 
               <div className="grid grid-cols-3 gap-1.5 pt-1 text-center">
-                <div className="rounded-lg border border-slate-800 bg-slate-950 p-2">
-                  <p className="text-[10px] font-bold uppercase text-slate-500">Standard</p>
-                  <p className="text-xs font-black text-slate-300">£890</p>
+                <div className="rounded-lg border border-stone-800 bg-stone-950 p-2">
+                  <p className="text-[10px] font-bold uppercase text-stone-500">Standard</p>
+                  <p className="text-xs font-black text-stone-300">£890</p>
                 </div>
                 <div className="rounded-lg border border-amber-500/60 bg-amber-950/40 p-2 ring-1 ring-amber-500/30">
                   <p className="text-[10px] font-bold uppercase text-amber-400">Better</p>
                   <p className="text-xs font-black text-amber-300">£1,020</p>
                 </div>
-                <div className="rounded-lg border border-slate-800 bg-slate-950 p-2">
-                  <p className="text-[10px] font-bold uppercase text-slate-500">Premium</p>
-                  <p className="text-xs font-black text-slate-300">£1,250</p>
+                <div className="rounded-lg border border-stone-800 bg-stone-950 p-2">
+                  <p className="text-[10px] font-bold uppercase text-stone-500">Premium</p>
+                  <p className="text-xs font-black text-stone-300">£1,250</p>
                 </div>
               </div>
             </div>
@@ -502,7 +502,7 @@ export default function VanWalkthrough({
                 <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
                   WhatsApp, after you save
                 </span>
-                <span className="text-[11px] text-slate-400">No account for them</span>
+                <span className="text-[11px] text-stone-400">No account for them</span>
               </div>
 
               <div className="space-y-2 rounded-2xl border border-emerald-950/80 bg-[#0b141a] p-3">
@@ -522,7 +522,7 @@ export default function VanWalkthrough({
                 </div>
               </div>
 
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-stone-300">
                 The customer opens the link on their phone. No app, and no login. The link is only offered after the quote is saved online.
               </p>
             </div>
@@ -539,16 +539,16 @@ export default function VanWalkthrough({
                 </span>
               </div>
 
-              <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950 p-3">
-                <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
-                  <span className="text-xs text-slate-400">Option they picked:</span>
+              <div className="space-y-2.5 rounded-xl border border-stone-800 bg-stone-950 p-3">
+                <div className="flex items-center justify-between gap-2 border-b border-stone-800 pb-2">
+                  <span className="text-xs text-stone-400">Option they picked:</span>
                   <span className="text-xs font-bold text-amber-400">Better (£1,020.00)</span>
                 </div>
 
-                <div className="relative rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-center">
-                  <p className="text-[10px] font-bold uppercase text-slate-500">Name they type</p>
+                <div className="relative rounded-lg border border-stone-700 bg-stone-900 p-2.5 text-center">
+                  <p className="text-[10px] font-bold uppercase text-stone-500">Name they type</p>
                   <p className="text-lg font-semibold tracking-wide text-white">Sarah Jenkins</p>
-                  <p className="text-[10px] text-slate-500">Sample name</p>
+                  <p className="text-[10px] text-stone-500">Sample name</p>
                 </div>
 
                 <div className="flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 py-2 text-center text-xs font-extrabold text-white">
@@ -557,7 +557,7 @@ export default function VanWalkthrough({
                 </div>
               </div>
 
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-stone-400">
                 The name is saved on the quote. You see it when you next open the app. Nothing is emailed as a contract.
               </p>
             </div>
@@ -572,22 +572,22 @@ export default function VanWalkthrough({
                 <span className="text-xs font-bold text-emerald-400">Sample</span>
               </div>
 
-              <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950 p-3">
+              <div className="space-y-2.5 rounded-xl border border-stone-800 bg-stone-950 p-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold text-white">Invoice to Sarah Jenkins</p>
-                    <p className="text-[10px] text-slate-400">Payment terms come from Settings</p>
+                    <p className="text-[10px] text-stone-400">Payment terms come from Settings</p>
                   </div>
                   <div className="text-right">
-                    <span className="block text-[10px] font-bold uppercase text-slate-500">Total</span>
+                    <span className="block text-[10px] font-bold uppercase text-stone-500">Total</span>
                     <span className="text-base font-black tabular-nums text-white">£1,020.00</span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-900/90 p-2.5 text-xs">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-stone-800 bg-stone-900/90 p-2.5 text-xs">
                   <div>
-                    <p className="text-[10px] font-bold uppercase text-slate-400">Sample bank details</p>
-                    <p className="font-mono text-[11px] text-slate-300">Sort 00-00-00 · Account 12345678</p>
+                    <p className="text-[10px] font-bold uppercase text-stone-400">Sample bank details</p>
+                    <p className="font-mono text-[11px] text-stone-300">Sort 00-00-00 · Account 12345678</p>
                   </div>
                   <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-200">
                     Sample
@@ -604,7 +604,7 @@ export default function VanWalkthrough({
           )}
         </div>
 
-        <div className="mt-4 flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+        <div className="mt-4 flex flex-col gap-2 rounded-xl border border-stone-800 bg-stone-950/80 p-3">
           <p className="text-[10px] font-bold uppercase tracking-wider text-amber-400">Narration</p>
           {audioHintVisible && (
             <button
@@ -615,7 +615,7 @@ export default function VanWalkthrough({
               Tap for sound
             </button>
           )}
-          <p className="text-xs font-medium italic leading-relaxed text-slate-200 sm:text-sm">
+          <p className="text-xs font-medium italic leading-relaxed text-stone-200 sm:text-sm">
             &ldquo;{scene.narration}&rdquo;
           </p>
         </div>
@@ -645,7 +645,7 @@ export default function VanWalkthrough({
           <button
             type="button"
             onClick={() => goToScene(currentScene - 1)}
-            className="inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-bold text-slate-300 hover:bg-slate-800"
+            className="inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-stone-700 bg-stone-900 px-3 text-xs font-bold text-stone-300 hover:bg-stone-800"
             aria-label="Previous step"
           >
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -654,7 +654,7 @@ export default function VanWalkthrough({
           <button
             type="button"
             onClick={() => goToScene(currentScene + 1)}
-            className="inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-bold text-slate-300 hover:bg-slate-800"
+            className="inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-stone-700 bg-stone-900 px-3 text-xs font-bold text-stone-300 hover:bg-stone-800"
             aria-label="Next step"
           >
             <span className="hidden sm:inline">Next</span>
@@ -663,7 +663,7 @@ export default function VanWalkthrough({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs text-slate-400">
+          <span className="font-mono text-xs text-stone-400">
             Step {currentScene + 1} of {SCENES.length}
           </span>
           <Link

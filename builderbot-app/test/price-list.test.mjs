@@ -304,3 +304,39 @@ test("saving a quote does not move a rate the trade chose on purpose", async () 
   assert.equal(kept.totalQuotesLearned, 1);
   assert.equal(keepChosenRates({ laborDayRate: 280, laborHourlyRate: 50 }, learned).laborDayRate, 200);
 });
+
+test("the hourly rate the trade confirmed beats a general Labour line in the price list (TestMyBuild 21 Dec)", () => {
+  const generalHourly = { key: priceKey("Labour", "hr"), description: "Labour", unit: "hr", rate: 40, itemType: "labor" };
+  const generalDay = { key: priceKey("Labour", "day"), description: "Labour", unit: "day", rate: 280, itemType: "labor" };
+  const named = { key: priceKey("Consumer unit change", "hr"), description: "Consumer unit change", unit: "hr", rate: 65, itemType: "labor" };
+  const sparky = { key: priceKey("Electrician labour", "hr"), description: "Electrician labour", unit: "hr", rate: 38, itemType: "labor" };
+  const confirmed = { laborHourlyRate: 45, laborDayRate: 360 };
+
+  const [switchLabour, dayLabour, cuLabour, sparkyLabour] = applyQuotePrices(
+    [
+      { type: "labor", description: "Labour to replace light switch and test", quantity: 1, unit: "hrs", rate: 40 },
+      { type: "labor", description: "Labour", quantity: 2, unit: "days", rate: 280 },
+      { type: "labor", description: "Consumer unit change", quantity: 4, unit: "hrs", rate: 50 },
+      { type: "labor", description: "Electrician labour", quantity: 2, unit: "hrs", rate: 38 },
+    ],
+    [generalHourly, generalDay, named, sparky],
+    confirmed
+  );
+  assert.equal(switchLabour.rate, 45);
+  assert.equal(switchLabour.rateSource, "settings");
+  assert.equal(switchLabour.usualPrice, false);
+  assert.equal(dayLabour.rate, 360);
+  assert.equal(dayLabour.rateSource, "settings");
+  assert.equal(cuLabour.rate, 65, "a labour price named for a job still comes from the price list");
+  assert.equal(cuLabour.rateSource, "list");
+  assert.equal(sparkyLabour.rate, 45, "a trade name plus labour is still just time");
+
+  // Materials from the list are untouched, and with no rate set the list still applies.
+  const [noRate] = applyQuotePrices(
+    [{ type: "labor", description: "Labour", quantity: 1, unit: "hrs", rate: 30 }],
+    [generalHourly],
+    {}
+  );
+  assert.equal(noRate.rate, 40);
+  assert.equal(noRate.rateSource, "list");
+});
