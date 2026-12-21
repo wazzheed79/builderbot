@@ -944,7 +944,7 @@ export default function CustomerQuoteClient({
                         {tierPriceCaption(loadedQuote.vatEnabled) ? (
                           <span className="block text-[11px] font-semibold text-stone-600">{tierPriceCaption(loadedQuote.vatEnabled)}</span>
                         ) : null}
-                        <TierChangeList label={option.label} changes={option.changes} items={choiceOptions[0]?.items || loadedQuote.items} />
+                        <TierChangeList label={option.label} changes={option.changes} upgrades={option.upgrades} items={choiceOptions[0]?.items || loadedQuote.items} />
                       </button>
                     );
                   })}
@@ -1285,7 +1285,7 @@ export default function CustomerQuoteClient({
                       >
                         <span className="block text-sm font-bold text-ink">{option.label}</span>
                         <span className="block text-lg font-black text-clay-700">{formatGbp(option.total)}</span>
-                        <TierChangeList label={option.label} changes={option.changes} items={choiceOptions[0]?.items || loadedQuote.items} />
+                        <TierChangeList label={option.label} changes={option.changes} upgrades={option.upgrades} items={choiceOptions[0]?.items || loadedQuote.items} />
                       </button>
                     );
                   })}

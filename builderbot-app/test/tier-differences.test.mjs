@@ -307,11 +307,17 @@ test("the quote prompts ask for concrete tier changes and do not price them", ()
   assert.match(TIER_CHANGES_PROMPT, /dust sheets, masking, a clean-up/);
   assert.match(TIER_CHANGES_PROMPT, /included as standard/);
 
-  for (const file of ["../app/api/quote/generate/route.ts", "../app/api/quote/demo/route.ts"]) {
+  const generate = fs.readFileSync(new URL("../app/api/quote/generate/route.ts", import.meta.url), "utf8");
+  assert.match(generate, /tierChangesSchema/);
+  assert.match(generate, /TIER_CHANGES_PROMPT/);
+  assert.match(generate, /"tierChanges"/);
+
+  // The try-out and the builder's Good, Better, Best now ask for priced upgrades.
+  for (const file of ["../app/api/quote/demo/route.ts", "../app/api/quote/tiers/route.ts"]) {
     const source = fs.readFileSync(new URL(file, import.meta.url), "utf8");
-    assert.match(source, /tierChangesSchema/);
-    assert.match(source, /TIER_CHANGES_PROMPT/);
-    assert.match(source, /"tierChanges"/);
+    assert.match(source, /tierUpgradesSchema/);
+    assert.match(source, /TIER_UPGRADES_PROMPT/);
+    assert.match(source, /"tierUpgrades"/);
   }
 });
 

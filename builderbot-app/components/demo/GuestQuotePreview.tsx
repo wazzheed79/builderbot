@@ -29,6 +29,7 @@ type PreviewOption = {
   total: number;
   deposit: number;
   changes?: string[];
+  upgrades?: { text: string; amount: number; amountShown: number }[];
 };
 
 export type GuestPreviewQuote = {
@@ -141,7 +142,7 @@ export default function GuestQuotePreview({ quote }: { quote: GuestPreviewQuote 
                     <span className="block text-xl font-black tabular-nums text-clay-800">
                       {formatGbp(option.total)}
                     </span>
-                    <TierChangeList label={option.label} changes={option.changes} items={standardItems} />
+                    <TierChangeList label={option.label} changes={option.changes} upgrades={option.upgrades} items={standardItems} />
                   </button>
                 );
               })}

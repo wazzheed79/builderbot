@@ -69,6 +69,8 @@ export interface QuoteOption {
   deposit: number;
   /** What this price includes, or what changes from the price below. Absent on older quotes. */
   changes?: string[];
+  /** Better and Premium: each upgrade and what it adds (amountShown includes VAT when VAT is charged). Absent on older quotes. */
+  upgrades?: { text: string; amount: number; amountShown: number }[];
 }
 
 /** A frozen copy of the quote a customer accepted. */

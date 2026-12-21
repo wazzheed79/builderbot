@@ -4,7 +4,7 @@ import { sanitizeGeneratedQuote } from "@/lib/quote-ai.mjs";
 import { estimateTradeJob } from "@/lib/trade-estimator.mjs";
 import { applyLabourAssumption } from "@/lib/labour-assumption.mjs";
 import { brand } from "@/lib/brand.mjs";
-import { TIER_CHANGES_PROMPT, tierChangesSchema } from "@/lib/tier-differences.mjs";
+import { TIER_UPGRADES_PROMPT, tierUpgradesSchema } from "@/lib/tier-upgrades.mjs";
 import {
   geminiFailureCode,
   generateGeminiText,
@@ -128,7 +128,7 @@ export async function POST(request: NextRequest) {
         "If the notes give labour as a number of days, count 8 hours for each day and say that on the labour line, for example \"1 day counted as 8 hours\". Do not leave that assumption unstated. " +
         "CRITICAL: NEVER hallucinate or claim legal trade accreditations (such as Gas Safe or NICEIC) unless explicitly mentioned in the notes. " +
         "Do not invent a business name, bank, customer name, address, phone, or email. " +
-        TIER_CHANGES_PROMPT;
+        TIER_UPGRADES_PROMPT;
 
       try {
         const responseText = await generateGeminiText({
@@ -173,9 +173,9 @@ export async function POST(request: NextRequest) {
                     required: ["type", "description", "quantity", "unit", "rate"],
                   },
                 },
-                tierChanges: tierChangesSchema,
+                tierUpgrades: tierUpgradesSchema,
               },
-              required: ["title", "scopeOfWork", "suggestedDepositPercent", "items", "tierChanges"],
+              required: ["title", "scopeOfWork", "suggestedDepositPercent", "items", "tierUpgrades"],
             },
           },
         });
@@ -190,6 +190,7 @@ export async function POST(request: NextRequest) {
               ...cleaned,
               items: applyLabourAssumption(applyGuestRates(cleaned.items, ownRates), notes),
               notes,
+              tierUpgrades: (parsed as { tierUpgrades?: unknown } | null)?.tierUpgrades,
               aiPowered: true,
               notice:
                 "Suggested prices. Nothing is saved or sent. Create a free account to put your own business name on it.",
