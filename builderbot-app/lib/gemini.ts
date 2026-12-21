@@ -5,6 +5,7 @@ import {
   type GenerateContentConfig,
 } from "@google/genai";
 import {
+  GEMINI_QUOTE_SEED,
   GEMINI_QUOTE_THINKING_LEVEL,
   GEMINI_REQUEST_TIMEOUT_MS,
   modelUsesThinkingLevel,
@@ -13,6 +14,7 @@ import {
 
 export {
   DEFAULT_GEMINI_MODEL,
+  GEMINI_QUOTE_SEED,
   GEMINI_QUOTE_THINKING_LEVEL,
   GEMINI_REQUEST_TIMEOUT_MS,
   GEMINI_ROUTE_MAX_DURATION_SECONDS,
@@ -58,6 +60,7 @@ export async function generateGeminiText(options: {
     model,
     contents: options.contents,
     config: {
+      seed: GEMINI_QUOTE_SEED,
       ...options.config,
       ...(modelUsesThinkingLevel(model)
         ? { thinkingConfig: { thinkingLevel: GEMINI_QUOTE_THINKING_LEVEL as ThinkingLevel } }

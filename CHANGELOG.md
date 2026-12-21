@@ -18,6 +18,11 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ### Fixed
 
+- The hourly or day rate you confirm (or set in Settings or the calculator) now prices the labour on a new quote, even when your price list has a general labour line. Before, a saved “Labour £40/hr” row beat a confirmed £45/hr and the line said “From your price list” (TestMyBuild, 21 Dec). A labour price named for a job, such as “Consumer unit change”, still comes from the price list. No database migration.
+- The same job notes give the same quote more reliably: Gemini is asked with a fixed seed, after the same switch job came back as 1 hour one time and half an hour the next (TestMyBuild, 21 Dec). Google describes a seed as best effort.
+- Radiator wording on Standard, Better, and Premium says “radiators” when more than one radiator is quoted, and Standard mentions a system flush when one is on the quote (TestMyBuild, 19 Dec).
+- The van demo and /walkthrough use the site's warm dark brown and stone greys instead of blue-grey (TestMyBuild, 16 Dec).
+
 - Better and Premium now list only extras. A radiator quote that already prices TRVs and inhibitor no longer says Better adds those same items. No database migration.
 - Save and Issue keeps the quote as a draft. It is marked Sent only after WhatsApp, text, or email actually shares it. Opening the customer link to check it does not mark it Sent. No database migration.
 - Share buttons become usable again after Save and Issue, without a page reload. An online save that hangs now times out with a plain error. No database migration.

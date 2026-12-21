@@ -312,9 +312,50 @@ export function applySettingsLabourRates(items = [], pricingMemory) {
   });
 }
 
-/** Price-list matches first, then the Settings labour rate on any labour line still using a guess. */
+/** Trade and time words that do not make a labour price specific to one job. */
+const GENERAL_LABOUR_WORDS = new Set([
+  "labour", "labor", "time", "hour", "hours", "hourly", "rate", "day", "days", "daily",
+  "skilled", "trade", "general", "work", "works", "onsite", "site", "my", "standard",
+  "electrician", "electricians", "electrical", "plumber", "plumbers", "plumbing", "heating",
+  "builder", "builders", "building", "carpenter", "carpentry", "joiner", "joinery",
+  "decorator", "decorating", "painter", "painting", "roofer", "roofing", "plasterer", "plastering",
+  "tiler", "tiling", "landscaper", "landscaping", "gardener", "handyman", "gas", "engineer", "fitter",
+]);
+
+/**
+ * True for a labour price that is just the tradesperson's time ("Labour",
+ * "Electrician labour", "Plumbing labour per hour"), not a price for one kind of job.
+ * @param {string} description
+ */
+function isGeneralLabourPrice(description) {
+  const words = wordsOf(description);
+  return words.length > 0 && words.every((word) => GENERAL_LABOUR_WORDS.has(word) || PRICE_STOP_WORDS.has(word));
+}
+
+/**
+ * Price-list matches first, then the Settings labour rate on any labour line still using a guess.
+ * The hourly or day rate the tradesperson set in Settings, the calculator, or the confirm box
+ * also beats a general labour row in the price list ("Labour £40/hr"), because the newer,
+ * chosen rate is the one they mean. A labour price named for a job ("Consumer unit change")
+ * still comes from the price list.
+ */
 export function applyQuotePrices(items = [], memories = [], pricingMemory) {
-  return applySettingsLabourRates(applyRememberedPrices(items, memories), pricingMemory);
+  const rows = Array.isArray(memories) ? memories : [];
+  const memory = pricingMemory && typeof pricingMemory === "object" ? pricingMemory : null;
+  const hourly = Number(memory?.laborHourlyRate);
+  const daily = Number(memory?.laborDayRate);
+  const listed = applyRememberedPrices(items, rows).map((line, index) => {
+    if (!line.usualPrice) return line;
+    const original = items[index] || {};
+    const type = String(original.type || "");
+    if (type !== "labor" && type !== "labour") return line;
+    const settingsRate = unitsMatch(line.unit, "hr") ? hourly : unitsMatch(line.unit, "day") ? daily : 0;
+    if (!(settingsRate > 0)) return line;
+    const exact = exactPriceMatch(original, rows);
+    if (exact && !isGeneralLabourPrice(rowName(exact))) return line;
+    return { ...line, rate: settingsRate, usualPrice: false, rateSource: "settings" };
+  });
+  return applySettingsLabourRates(listed, pricingMemory);
 }
 
 /**

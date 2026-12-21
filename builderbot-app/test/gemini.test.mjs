@@ -91,3 +91,11 @@ test("parseGeminiJson reads fenced JSON and rejects an empty reply", () => {
   assert.deepEqual(parseGeminiJson('```json\n{"title":"Fence"}\n```'), { title: "Fence" });
   assert.throws(() => parseGeminiJson("   "), /empty response/);
 });
+
+test("quote calls ask Gemini for repeatable answers with a fixed seed", async () => {
+  const fsmod = await import("node:fs");
+  const src = fsmod.readFileSync(new URL("../lib/gemini.ts", import.meta.url), "utf8");
+  const { GEMINI_QUOTE_SEED } = await import("../lib/gemini.mjs");
+  assert.equal(Number.isInteger(GEMINI_QUOTE_SEED), true);
+  assert.match(src, /seed: GEMINI_QUOTE_SEED,\s*\.\.\.options\.config/);
+});

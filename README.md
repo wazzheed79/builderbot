@@ -164,6 +164,7 @@ Dates are the dates on the commits. The same history, in [Keep a Changelog](http
 
 ### 21 December 2026
 
+- Tester fixes: your confirmed hourly or day rate now beats a general labour line in your price list; the same job notes give the same quote more reliably (fixed AI seed); radiator wording follows how many radiators and mentions a flush; the van demo uses the warm brand colours.
 - Standard, Better, and Premium now follow the job. A one-switch quote does not offer downlights or sockets. A quote that replaces radiators and paints a room mentions both. Better and Premium still add 15% and 30%, but only on materials and services, so labour stays the same when the work is the same. The first quote asks you to confirm your hourly rate before it is priced. Expand keeps your original notes under the box. An empty builder says the draft is kept and to use Recover.
 
 ### 19 December 2026
