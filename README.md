@@ -162,6 +162,10 @@ A longer click-by-click list for a first deploy is in [BETA_SETUP.md](BETA_SETUP
 
 Dates are the dates on the commits. The same history, in [Keep a Changelog](https://keepachangelog.com/) form, is in [CHANGELOG.md](CHANGELOG.md).
 
+### 21 December 2026
+
+- Standard, Better, and Premium now follow the job. A one-switch quote does not offer downlights or sockets. A quote that replaces radiators and paints a room mentions both. Better and Premium still add 15% and 30%, but only on materials and services, so labour stays the same when the work is the same. The first quote asks you to confirm your hourly rate before it is priced. Expand keeps your original notes under the box. An empty builder says the draft is kept and to use Recover.
+
 ### 19 December 2026
 
 - Better and Premium list only extras, so a quote that already prices TRVs and inhibitor does not say those items are added again. Save and Issue leaves the quote as a draft until it is shared. Share buttons work straight after saving. Send by email reports when no email app opens. The sign-in code box is visible as soon as the email is sent. The sign-in-before-you-share note hides after sign-in. A "1 day labour" note is shown as 8 hours on the quote.

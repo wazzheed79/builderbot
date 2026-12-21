@@ -43,6 +43,6 @@ test("Saving uses the lines on screen, not an earlier rough estimate", () => {
   assert.equal(saved.deposit, 676.8);
   assert.equal(saved.items[0].description, drivewayTemplate[0].description);
   assert.equal(saved.options[0].items[0].description, drivewayTemplate[0].description);
-  assert.equal(saved.options[1].total, 3891.6);
+  assert.equal(saved.options[1].total, 3661.2);
   assert.ok(!JSON.stringify(saved.options).includes("Indian Sandstone"));
 });

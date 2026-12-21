@@ -32,6 +32,7 @@ import {
   saveCustomer,
   roundMoney,
   getPricingMemory,
+  savePricingMemory,
   getQuoteById,
   deleteQuote,
   reassignStoredQuoteId,
@@ -83,6 +84,7 @@ import { pricingMemoryForQuote } from "@/lib/price-memory.mjs";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { suggestEmailFix } from "@/lib/email-typo.mjs";
 import { buildChoiceOptions } from "@/lib/quote-options.mjs";
+import { confirmedHourlyRate, needsHourlyRateConfirm } from "@/lib/rate-confirm.mjs";
 import { tierChangesFromOptions } from "@/lib/tier-differences.mjs";
 import TierChangeList from "@/components/quotes/TierChangeList";
 import { quoteDraftForSave } from "@/lib/quote-draft.mjs";
@@ -177,6 +179,7 @@ function draftFingerprint(snapshot: Record<string, unknown>) {
     clientEmail: snapshot.clientEmail,
     quoteTitle: snapshot.quoteTitle,
     notesInput: snapshot.notesInput,
+    originalNotes: snapshot.originalNotes,
     items: snapshot.items,
     photos: snapshot.photos,
     choiceOptions: snapshot.choiceOptions,
@@ -264,6 +267,9 @@ export default function QuotesClient() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [ratesReadyFor, setRatesReadyFor] = useState("");
   const [recoveryOffer, setRecoveryOffer] = useState<Record<string, unknown> | null>(null);
+  const [originalNotes, setOriginalNotes] = useState("");
+  const [rateAsk, setRateAsk] = useState(false);
+  const [hourlyDraft, setHourlyDraft] = useState<number | null>(null);
   const [draftReady, setDraftReady] = useState(false);
   const [guestDemoApplied, setGuestDemoApplied] = useState(false);
   const [guestCarryNote, setGuestCarryNote] = useState(false);
@@ -300,6 +306,7 @@ export default function QuotesClient() {
     clientEmail,
     quoteTitle,
     notesInput,
+    originalNotes,
     photos,
     selectedCustomerId,
     activeQuoteId,
@@ -385,6 +392,7 @@ export default function QuotesClient() {
       clientEmail,
       quoteTitle,
       notesInput,
+      originalNotes,
       photos,
       selectedCustomerId,
       activeQuoteId,
@@ -466,6 +474,7 @@ export default function QuotesClient() {
     clientEmail,
     quoteTitle,
     notesInput,
+    originalNotes,
     photos,
     selectedCustomerId,
     activeQuoteId,
@@ -562,6 +571,7 @@ export default function QuotesClient() {
       setClientEmail(quote.clientEmail || "");
       setQuoteTitle(quote.title);
       setNotesInput(quote.notes || "");
+      setOriginalNotes("");
       setVatEnabled(quote.vatEnabled);
       setDepositPercent(quote.depositPercent);
       setDepositCovers(quote.depositCovers || "");
@@ -614,6 +624,7 @@ export default function QuotesClient() {
       setGuestDemoApplied(true);
       setQuoteTitle(fields.quoteTitle);
       setNotesInput(fields.notesInput);
+      setOriginalNotes("");
       setItems(fields.items as LineItem[]);
       setChoiceOptions((fields.choiceOptions as QuoteOption[] | null) ?? null);
       setChoiceIndex(0);
@@ -747,6 +758,10 @@ export default function QuotesClient() {
 
       const data = await res.json();
       if (res.ok && data.scopeOfWork) {
+        const previous = notesInput.trim();
+        if (previous && previous !== String(data.scopeOfWork).trim()) {
+          setOriginalNotes((current) => current || previous);
+        }
         setNotesInput(data.scopeOfWork);
         if (data.title && !quoteTitle) setQuoteTitle(data.title);
         triggerToast(
@@ -813,8 +828,40 @@ export default function QuotesClient() {
     triggerToast("Labour, materials and markup are on the quote.");
   };
 
+  const confirmHourlyRateAndBuild = () => {
+    const rate = confirmedHourlyRate(hourlyDraft);
+    if (rate == null) {
+      triggerToast("Enter your hourly rate in pounds, then confirm it.");
+      return;
+    }
+    const memory = getPricingMemory();
+    savePricingMemory({
+      ...memory,
+      laborHourlyRate: rate,
+      ratesSetByHand: true,
+      updatedAt: new Date().toISOString(),
+    });
+    setRateAsk(false);
+    void runGenerateAI();
+  };
+
   // Real Server-Side AI Quote Generator
   const handleGenerateAI = async () => {
+    if (!notesInput.trim()) {
+      triggerToast("Please enter or dictate job notes first.");
+      return;
+    }
+    if (needsHourlyRateConfirm(getPricingMemory())) {
+      const memory = getPricingMemory();
+      setHourlyDraft(memory.laborHourlyRate || 50);
+      setRateAsk(true);
+      triggerToast("Confirm your hourly rate before this quote is priced.");
+      return;
+    }
+    await runGenerateAI();
+  };
+
+  const runGenerateAI = async () => {
     if (!notesInput.trim()) {
       triggerToast("Please enter or dictate job notes first.");
       return;
@@ -885,7 +932,13 @@ export default function QuotesClient() {
         setIsAiDraft(true);
         setEstimateOnly(!data.aiPowered);
         if (data.title && !quoteTitle) setQuoteTitle(data.title);
-        if (data.scopeOfWork) setNotesInput(data.scopeOfWork);
+        if (data.scopeOfWork) {
+          const previous = notesInput.trim();
+          if (previous && previous !== String(data.scopeOfWork).trim()) {
+            setOriginalNotes((current) => current || previous);
+          }
+          setNotesInput(data.scopeOfWork);
+        }
         if (data.suggestedDepositPercent) setDepositPercent(data.suggestedDepositPercent);
 
         const fromList = mappedItems.filter((item) => item.usualPrice).length;
@@ -1356,6 +1409,7 @@ export default function QuotesClient() {
     setClientEmail(String(draft.clientEmail || ""));
     setQuoteTitle(String(draft.quoteTitle || ""));
     setNotesInput(String(draft.notesInput || ""));
+    setOriginalNotes(String(draft.originalNotes || ""));
     setItems(Array.isArray(draft.items) ? (draft.items as LineItem[]) : []);
     setPhotos(Array.isArray(draft.photos) ? (draft.photos as string[]) : []);
     setChoiceOptions(Array.isArray(draft.choiceOptions) ? (draft.choiceOptions as QuoteOption[]) : null);
@@ -1422,6 +1476,7 @@ export default function QuotesClient() {
       clientEmail: "",
       quoteTitle: "",
       notesInput: "",
+      originalNotes: "",
       photos: [] as string[],
       selectedCustomerId: "",
       activeQuoteId: null as string | null,
@@ -1447,6 +1502,7 @@ export default function QuotesClient() {
     setClientEmail("");
     setQuoteTitle("");
     setNotesInput("");
+    setOriginalNotes("");
     setItems([]);
     setPhotos([]);
     setChoiceOptions(null);
@@ -1501,6 +1557,11 @@ export default function QuotesClient() {
           <p className="text-slate-600 text-sm mt-1">
             Type the job first. Then build the quote, or add prices you have already saved.
           </p>
+          {!hasWorkInProgress && !recoveryOffer ? (
+            <p className="mt-2 text-sm text-stone-600">
+              Your draft is kept in this browser. If you leave and come back, use Recover.
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
           {activeToken || activeQuoteId ? (
@@ -1619,6 +1680,12 @@ export default function QuotesClient() {
           className="w-full min-w-0 min-h-28 rounded-xl border-2 border-slate-300 bg-white p-3.5 text-base font-medium text-slate-900 shadow-2xs focus-within:border-transparent focus-within:ring-2 focus-within:ring-clay-600"
           textareaClassName="min-h-24"
         />
+        {originalNotes ? (
+          <details className="mt-3 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2">
+            <summary className="cursor-pointer text-sm font-bold text-stone-800">Your original notes</summary>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-stone-700">{originalNotes}</p>
+          </details>
+        ) : null}
         {isRecording && (
           <div className="mt-2.5 p-3 rounded-xl bg-red-50 border-2 border-red-200 text-xs text-red-900 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -1629,6 +1696,7 @@ export default function QuotesClient() {
               type="button"
               onClick={() => {
                 setNotesInput("");
+                setOriginalNotes("");
                 setSpeechInterim("");
                 triggerToast("Dictation cleared.");
               }}
@@ -1655,7 +1723,10 @@ export default function QuotesClient() {
             </button>
             <button
               type="button"
-              onClick={() => setNotesInput("")}
+              onClick={() => {
+                setNotesInput("");
+                setOriginalNotes("");
+              }}
               className="inline-flex min-h-11 items-center justify-center gap-1 text-sm font-medium text-stone-600 hover:text-stone-900"
             >
               <RotateCcw className="h-4 w-4" /> Clear notes
@@ -1685,6 +1756,49 @@ export default function QuotesClient() {
             </button>
           </div>
         </div>
+        {rateAsk ? (
+          <div className="mt-3 rounded-xl border-2 border-clay-700 bg-clay-50 p-4">
+            <p className="text-sm font-black text-ink">Confirm your hourly rate before this quote is priced</p>
+            <p className="mt-1 text-sm text-stone-700">
+              The quote will use this rate for labour. Check it now, rather than after the prices appear.
+            </p>
+            <label htmlFor="confirm-hourly-rate" className="mt-3 mb-1 block text-sm font-bold text-slate-900">
+              Hourly rate (£)
+            </label>
+            <NumberField
+              id="confirm-hourly-rate"
+              min={10}
+              max={500}
+              value={hourlyDraft}
+              aria-label="Hourly rate in pounds"
+              onValue={setHourlyDraft}
+              className="min-h-12 w-full rounded-xl border border-slate-300 px-3.5 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-clay-700"
+            />
+            <p className="mt-2 text-xs text-stone-600">
+              Not sure?{" "}
+              <Link href="/day-rate-calculator" className="font-semibold text-clay-700 underline">
+                Work it out on the day rate calculator
+              </Link>
+              . The calculator example is a starting point, not your rate.
+            </p>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={confirmHourlyRateAndBuild}
+                className="inline-flex min-h-12 items-center justify-center rounded-xl bg-clay-700 px-4 text-base font-bold text-white"
+              >
+                Confirm rate and build the quote
+              </button>
+              <button
+                type="button"
+                onClick={() => setRateAsk(false)}
+                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-stone-300 bg-white px-4 text-sm font-bold text-stone-800"
+              >
+                Not now
+              </button>
+            </div>
+          </div>
+        ) : null}
         {(isGenerating || isExpanding) && (
           <div
             role="status"

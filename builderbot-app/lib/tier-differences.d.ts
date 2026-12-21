@@ -61,6 +61,18 @@ export function resolveTierChanges(context?: {
   tierChanges?: unknown;
 } | null): TierChangeSet | null;
 
+export function detectJobKinds(text: string): string[];
+
+export function tierChangesFitJob(
+  changes: { standard?: string[]; better?: string[]; premium?: string[] } | null | undefined,
+  context?: {
+    notes?: unknown;
+    trade?: unknown;
+    title?: unknown;
+    items?: unknown;
+  }
+): boolean;
+
 export function selectTierPack(context?: {
   notes?: unknown;
   trade?: unknown;
