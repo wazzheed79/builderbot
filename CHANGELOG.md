@@ -14,6 +14,8 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ### Changed
 
+- Standard, Better, and Premium are written for the job on the quote, with a price on every upgrade. In the quote builder, Good, Better, Best asks the AI (new route `/api/quote/tiers`) for 2 to 4 upgrades for Better and 2 to 4 more for Premium, each with a priced line for the extra cost over the tier below. Better is Standard plus its upgrade lines; Premium is Better plus its own. The customer page, printout, builder, and try-it preview show each upgrade with what it adds (“+£85”, with VAT when VAT is charged), so the prices add up. Extra time is priced at the trade's own labour rate. Upgrades that do not fit the job are dropped (downlights on a switch job, shower work on a kitchen splashback, paint on a job with no painting), as are padding, vague upgrades, registrations, and any upgrade costing more than the whole job. The try-it page asks for the same priced upgrades. If the AI is unavailable, or the trade is signed out, the older lists and the 15% / 30% extra are used, and quotes saved before this change show as they did. Editing a Standard line keeps the upgrades. No database migration.
+
 - Better and Premium still add 15% and 30%, with the same £25 and £45 floors, but only on materials and services. Labour stays the same on every tier when the hours do not change. A one-switch job no longer uses the downlight and socket list. A job that replaces radiators and paints a room lists both kinds of work. No database migration.
 
 ### Fixed

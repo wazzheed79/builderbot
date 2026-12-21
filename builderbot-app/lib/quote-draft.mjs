@@ -1,6 +1,7 @@
 import { buildChoiceOptions } from "./quote-options.mjs";
 import { recalculateQuoteTotals } from "./quote-rules.mjs";
 import { tierChangesFromOptions } from "./tier-differences.mjs";
+import { tierUpgradesFromOptions } from "./tier-upgrades.mjs";
 
 /**
  * The quote that gets saved. The lines on screen are the quote.
@@ -23,6 +24,7 @@ export function quoteDraftForSave(draft) {
           title: draft.quoteTitle || draft.title || "",
           items,
           tierChanges: tierChangesFromOptions(choices) || draft.tierChanges || null,
+          tierUpgrades: tierUpgradesFromOptions(choices),
         })
       : choices.map((option, optionIndex) => {
           const optionItems = optionIndex === index ? items : option.items || [];

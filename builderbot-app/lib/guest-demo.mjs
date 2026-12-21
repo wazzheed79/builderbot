@@ -13,6 +13,7 @@ import {
   repairLineItem,
 } from "./quote-ai.mjs";
 import { buildChoiceOptions } from "./quote-options.mjs";
+import { sanitizeTierUpgrades } from "./tier-upgrades.mjs";
 import { applyLabourAssumption } from "./labour-assumption.mjs";
 import { tierChangesFromOptions } from "./tier-differences.mjs";
 
@@ -104,7 +105,8 @@ export function validateGuestNotes(notes) {
  *   notice?: unknown,
  *   notes?: unknown,
  *   trade?: unknown,
- *   tierChanges?: unknown
+ *   tierChanges?: unknown,
+ *   tierUpgrades?: unknown
  * }} input
  */
 export function guestQuotePayload(input) {
@@ -129,6 +131,12 @@ export function guestQuotePayload(input) {
           title,
           items,
           tierChanges: input?.tierChanges,
+          tierUpgrades: sanitizeTierUpgrades(input?.tierUpgrades, {
+            items,
+            notes,
+            title,
+            trade: clipText(input?.trade, 100),
+          }),
         })
       : [];
   const aiPowered = input?.aiPowered === true;

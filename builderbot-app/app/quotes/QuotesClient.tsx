@@ -84,6 +84,7 @@ import { pricingMemoryForQuote } from "@/lib/price-memory.mjs";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { suggestEmailFix } from "@/lib/email-typo.mjs";
 import { buildChoiceOptions } from "@/lib/quote-options.mjs";
+import { tierUpgradesFromOptions } from "@/lib/tier-upgrades.mjs";
 import { confirmedHourlyRate, needsHourlyRateConfirm } from "@/lib/rate-confirm.mjs";
 import { tierChangesFromOptions } from "@/lib/tier-differences.mjs";
 import TierChangeList from "@/components/quotes/TierChangeList";
@@ -262,6 +263,7 @@ export default function QuotesClient() {
   // Line items
   const [items, setItems] = useState<LineItem[]>([]);
   const [choiceOptions, setChoiceOptions] = useState<QuoteOption[] | null>(null);
+  const [writingTiers, setWritingTiers] = useState(false);
   const [choiceIndex, setChoiceIndex] = useState(0);
   const [appliedQuoteParam, setAppliedQuoteParam] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
@@ -1067,26 +1069,77 @@ export default function QuotesClient() {
     setChoiceIndex(index);
   };
 
-  const suggestChoices = () => {
+  const suggestChoices = async () => {
+    if (writingTiers) return;
     const draft = draftRef.current;
-    const source = draft.items;
+    // Standard is the lines as priced. When options are already showing, that is option one.
+    const source = (draft.choiceOptions && draft.choiceIndex !== 0 ? draft.choiceOptions[0]?.items : null) || draft.items;
+    if (source.length === 0) {
+      triggerToast("Add a price or some job notes first.");
+      return;
+    }
+    const context = {
+      notes: draft.notesInput,
+      trade: profile.trade,
+      title: draft.quoteTitle,
+      items: source,
+    };
+
+    // Better and Premium written for this job, each upgrade with its own price.
+    let tierUpgrades: unknown = tierUpgradesFromOptions(draft.choiceOptions);
+    if (!tierUpgrades && user) {
+      const startedEdit = editVersion.current;
+      setWritingTiers(true);
+      try {
+        const res = await fetch("/api/quote/tiers", {
+          method: "POST",
+          headers: await getAuthHeaders(),
+          body: JSON.stringify({
+            notes: draft.notesInput.trim(),
+            title: draft.quoteTitle.trim(),
+            trade: profile.trade,
+            items: source.map((item) => ({
+              type: item.type,
+              description: item.description,
+              quantity: Number(item.quantity) || 0,
+              unit: item.unit,
+              rate: Number(item.rate) || 0,
+            })),
+            pricingMemory: pricingMemoryForQuote(getPricingMemory(), []),
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (startedEdit !== editVersion.current) {
+          triggerToast("The quote changed while Better and Premium were being written. Tap Good, Better, Best again.");
+          return;
+        }
+        if (res.ok && data?.aiPowered && data.tierUpgrades) tierUpgrades = data.tierUpgrades;
+        else if (res.status === 429 && data?.error) triggerToast(data.error);
+      } catch {
+        // Keep going with the standard lists below.
+      } finally {
+        setWritingTiers(false);
+      }
+    }
+
     const kept = tierChangesFromOptions(draft.choiceOptions) || tierChangesRef.current;
-    const next = source.length > 0
-      ? buildChoiceOptions(source, draft.vatEnabled, draft.depositPercent, {
-          notes: draft.notesInput,
-          trade: profile.trade,
-          title: draft.quoteTitle,
-          items: source,
-          tierChanges: kept,
-        })
-      : [];
+    const next = buildChoiceOptions(source, draft.vatEnabled, draft.depositPercent, {
+      ...context,
+      tierChanges: kept,
+      tierUpgrades,
+    });
     if (next.length < 2) {
       triggerToast("Add a price or some job notes first.");
       return;
     }
+    setItems(next[0].items as LineItem[]);
     setChoiceOptions(next as QuoteOption[]);
     setChoiceIndex(0);
-    triggerToast("Three options are ready. Check each price before you send it.");
+    triggerToast(
+      tierUpgrades
+        ? "Better and Premium are written for this job, with a price on each upgrade. Check them before you send it."
+        : "Three options are ready from the standard lists. Check each price before you send it."
+    );
   };
 
   // Currency Calculations (rounded to pence)
@@ -2169,13 +2222,21 @@ export default function QuotesClient() {
                   <button
                     type="button"
                     onClick={() => void suggestChoices()}
-                    className={`min-h-11 rounded-xl px-3 py-2 text-sm font-bold ${
+                    disabled={writingTiers}
+                    aria-busy={writingTiers}
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold disabled:cursor-wait ${
                       choiceOptions ? "bg-clay-700 text-white" : "bg-stone-100 text-stone-800"
                     }`}
                   >
-                    Good, Better, Best
+                    {writingTiers && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    {writingTiers ? "Writing Better and Premium…" : "Good, Better, Best"}
                   </button>
                 </div>
+                {writingTiers && (
+                  <p role="status" className="mt-2 text-sm text-stone-600">
+                    Writing upgrades for this job and pricing each one. This takes a few seconds.
+                  </p>
+                )}
                 {choiceOptions && (
                   <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3">
                     {choiceOptions.map((option, index) => (
@@ -2192,7 +2253,7 @@ export default function QuotesClient() {
                           £{money(recalculateQuoteTotals(index === choiceIndex ? items : option.items, vatEnabled, depositPercent).total)}
                           {tierPriceCaption(vatEnabled) ? ` ${tierPriceCaption(vatEnabled)}` : ""}
                         </span>
-                        <TierChangeList label={option.label} changes={option.changes} items={choiceOptions[0]?.items || items} />
+                        <TierChangeList label={option.label} changes={option.changes} upgrades={option.upgrades} items={choiceOptions[0]?.items || items} />
                       </button>
                     ))}
                   </div>

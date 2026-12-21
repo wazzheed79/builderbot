@@ -562,7 +562,7 @@ export function ordinaryChangePoint(text) {
 /**
  * @param {unknown} value
  */
-function cleanBullet(value) {
+export function cleanBullet(value) {
   if (typeof value !== "string") return "";
   let text = value.replace(/\u0000/g, "").replace(/\s+/g, " ").trim();
   text = text.replace(/^[-*•]\s+/, "").replace(/[.]+$/g, "").trim();
