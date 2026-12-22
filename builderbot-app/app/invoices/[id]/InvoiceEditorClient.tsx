@@ -21,6 +21,8 @@ import {
 } from "@/lib/storage";
 import { useClientReady, useInvoiceList, useJobList, useSiteOrigin } from "@/lib/live-store";
 import RebookPicker from "@/components/jobs/RebookPicker";
+import PaymentReminder from "@/components/invoices/PaymentReminder";
+import { daysOverdue, owed } from "@/lib/payment-reminder.mjs";
 import { captureEvent } from "@/lib/analytics";
 import { cleanReviewUrl, reviewSmsUrl, reviewWhatsAppUrl } from "@/lib/review-request.mjs";
 
@@ -226,6 +228,9 @@ export default function InvoiceEditorClient({ invoiceId }: { invoiceId: string }
             </button>
           )}
         </div>
+        {statusLabel === "Overdue" && today && owed(draft) > 0 ? (
+          <PaymentReminder invoice={draft} daysLate={daysOverdue(draft.dueDate, today)} origin={origin} />
+        ) : null}
         {locked && <ReviewRequest invoice={draft} />}
         {locked && draft.customerId && (
           <RebookPicker

@@ -8,6 +8,10 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ### Added
 
+- Quotes have an optional “This price assumes” box (for example, joists sound and any rot priced separately) and a “Not included” box, with one-tap starter lines. Both show on the customer's quote and printout next to the price, and the accept tick mentions them. Apply `builderbot-app/supabase/migrations/20261222120000_quote_included_and_assumptions.sql` in the Supabase SQL editor; until then the two notes stay on the trade's phone.
+- A quote with no written scope now shows “What's included” on the customer's page, built from the job lines, so a quick quote from the van still says what the price covers.
+- An overdue invoice shows “Send a polite reminder?” with Remind on WhatsApp and Remind by text, and the dashboard lists invoices waiting to be paid. The message is friendly, includes the invoice link, and after two weeks also asks when they expect to pay. Nothing is sent by itself.
+
 - Your chosen day rate, hourly rate, material markup, and call-out fee are saved to your account as well as the phone, so a second phone prices quotes the same way. After sign-in the newer choice wins. Apply `builderbot-app/supabase/migrations/20261221120000_profile_rates_and_review_link.sql` in the Supabase SQL editor; until then rates stay on the phone as before.
 - An invoice whose number another phone already used for the same account now takes the next free number when it saves, instead of failing to save to the account. The phone's copy is updated to match.
 - After an invoice is marked paid, “Paid. Ask for a review?” opens WhatsApp or text messages with a short thank-you and your review link. Add the link (Google, Checkatrade, Trustpilot) in Settings. Nothing is sent by itself. The review link needs the same migration to save to the account.

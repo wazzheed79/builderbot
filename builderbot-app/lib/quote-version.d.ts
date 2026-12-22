@@ -29,6 +29,8 @@ export interface QuoteAcceptanceSnapshot {
   depositPercent: number;
   deposit: number;
   depositCovers?: string;
+  notIncluded?: string;
+  priceAssumes?: string;
   stagePayments: { label: string; percent: number; due: string }[];
   selectedOptionId?: string;
   selectedOptionLabel?: string;
@@ -77,6 +79,8 @@ export interface VersionQuote {
   depositPercent?: number;
   deposit?: number;
   depositCovers?: string;
+  notIncluded?: string;
+  priceAssumes?: string;
   stagePayments?: { label: string; percent: number; due: string }[];
   clientName?: string;
 }
@@ -92,6 +96,8 @@ export function pricedView(quote: VersionQuote | null | undefined, selectedOptio
   depositPercent: number;
   deposit: number;
   depositCovers?: string;
+  notIncluded?: string;
+  priceAssumes?: string;
   stagePayments: { label: string; percent: number; due: string }[];
   selectedOptionId?: string;
   selectedOptionLabel?: string;

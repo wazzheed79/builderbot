@@ -4,6 +4,7 @@
 
 import { todayInLondon } from "./london-date.mjs";
 import { cleanDepositCovers, cleanStagePayments } from "./payment-schedule.mjs";
+import { cleanScopeNote } from "./quote-scope.mjs";
 import { roundMoney } from "./quote-rules.mjs";
 
 export const CANCELLATION_STATEMENT =
@@ -63,6 +64,8 @@ const LONDON = "Europe/London";
  * @property {number} depositPercent
  * @property {number} deposit
  * @property {string} [depositCovers]
+ * @property {string} [notIncluded]
+ * @property {string} [priceAssumes]
  * @property {StageSnapshot[]} stagePayments
  * @property {string} [selectedOptionId]
  * @property {string} [selectedOptionLabel]
@@ -95,6 +98,8 @@ const LONDON = "Europe/London";
  * @property {number} [depositPercent]
  * @property {number} [deposit]
  * @property {string} [depositCovers]
+ * @property {string} [notIncluded]
+ * @property {string} [priceAssumes]
  * @property {StageSnapshot[]} [stagePayments]
  * @property {string} [rejectedReason]
  * @property {string} [rejectedAt]
@@ -269,6 +274,8 @@ export function pricedView(quote, selectedOptionId, preferOption = true) {
     depositPercent: copyNumber(source.depositPercent),
     deposit: copyNumber(chosen ? chosen.deposit : source.deposit),
     depositCovers: cleanDepositCovers(source.depositCovers) || undefined,
+    notIncluded: cleanScopeNote(source.notIncluded) || undefined,
+    priceAssumes: cleanScopeNote(source.priceAssumes) || undefined,
     stagePayments: cleanStagePayments(source.stagePayments),
     selectedOptionId: (chosen ? text(chosen.id) : requested).slice(0, 80) || undefined,
     selectedOptionLabel: label || undefined,
@@ -298,6 +305,8 @@ function snapshotFromView(view, version, input) {
     depositPercent: view.depositPercent,
     deposit: view.deposit,
     ...(view.depositCovers ? { depositCovers: view.depositCovers } : {}),
+    ...(view.notIncluded ? { notIncluded: view.notIncluded } : {}),
+    ...(view.priceAssumes ? { priceAssumes: view.priceAssumes } : {}),
     stagePayments: Object.freeze(stages),
     ...(view.selectedOptionId ? { selectedOptionId: view.selectedOptionId } : {}),
     ...(view.selectedOptionLabel ? { selectedOptionLabel: view.selectedOptionLabel } : {}),
@@ -343,6 +352,8 @@ export function cleanSnapshots(value) {
         depositPercent: row.depositPercent,
         deposit: row.deposit,
         depositCovers: row.depositCovers,
+        notIncluded: row.notIncluded,
+        priceAssumes: row.priceAssumes,
         stagePayments: row.stagePayments,
         selectedOptionId: row.selectedOptionId,
         options: row.selectedOptionLabel
@@ -429,6 +440,8 @@ export function recordAcceptance(quote, input) {
     depositPercent: view.depositPercent,
     deposit: view.deposit,
     depositCovers: view.depositCovers,
+    notIncluded: view.notIncluded,
+    priceAssumes: view.priceAssumes,
     stagePayments: view.stagePayments.map((stage) => ({ ...stage })),
     selectedOptionId: view.selectedOptionId,
     acceptedSignatureName: snap.acceptedSignatureName,
@@ -498,6 +511,8 @@ export function restoreLatestAcceptance(quote) {
     depositPercent: snap.depositPercent,
     deposit: snap.deposit,
     depositCovers: snap.depositCovers,
+    notIncluded: snap.notIncluded,
+    priceAssumes: snap.priceAssumes,
     stagePayments: cleanStagePayments(snap.stagePayments),
     selectedOptionId: snap.selectedOptionId,
     acceptedSignatureName: snap.acceptedSignatureName,
@@ -544,6 +559,8 @@ export function acceptanceFingerprint(quote, selectedOptionId) {
     roundMoney(view.deposit),
     roundMoney(view.depositPercent),
     view.depositCovers || "",
+    view.notIncluded || "",
+    view.priceAssumes || "",
     view.stagePayments,
     view.items.map((item) => ({
       type: item.type,

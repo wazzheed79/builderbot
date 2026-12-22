@@ -162,6 +162,10 @@ A longer click-by-click list for a first deploy is in [BETA_SETUP.md](BETA_SETUP
 
 Dates are the dates on the commits. The same history, in [Keep a Changelog](https://keepachangelog.com/) form, is in [CHANGELOG.md](CHANGELOG.md).
 
+### 22 December 2026
+
+- Quotes can say what the price assumes and what is not included (after the 20261222120000 migration), quotes with no written scope show what's included from the job lines, and overdue invoices get a one-tap polite reminder on the invoice and the dashboard.
+
 ### 21 December 2026
 
 - Rates saved to the account (after the 20261221120000 migration), invoice numbers that no longer clash across phones, a one-tap review request on paid invoices, and the customer-page badge now opens /try with a tracking tag.

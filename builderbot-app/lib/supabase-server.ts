@@ -82,6 +82,8 @@ function quoteFromPublicPayload(payload: PublicPayload): {
     deposit_percent: raw.depositPercent,
     deposit: raw.deposit,
     deposit_covers: raw.depositCovers,
+    not_included: raw.notIncluded,
+    price_assumes: raw.priceAssumes,
     stage_payments: raw.stagePayments,
     status: raw.status,
     viewed_at: raw.viewedAt,
