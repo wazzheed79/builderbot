@@ -39,6 +39,7 @@ import { displayBusinessName } from "@/lib/business-name.mjs";
 import { bankInstruction, formatGbp, preparePrintableQuote } from "@/lib/quote-print.mjs";
 import { choiceHelp } from "@/lib/tier-differences.mjs";
 import { labourAssumptionFromItems } from "@/lib/labour-assumption.mjs";
+import { IncludedFromLines, PriceAssumptions } from "@/components/quotes/QuoteScopeView";
 import TierChangeList from "@/components/quotes/TierChangeList";
 import VatTotals from "@/components/VatTotals";
 import PaymentSchedule from "@/components/quotes/PaymentSchedule";
@@ -916,6 +917,7 @@ export default function CustomerQuoteClient({
                 </p>
               </div>
             )}
+            {!loadedQuote.notes ? <IncludedFromLines quote={{ notes: loadedQuote.notes, items: shownItems }} /> : null}
 
             {offeringChoice && (
               <div className="quote-choice">
@@ -984,6 +986,8 @@ export default function CustomerQuoteClient({
                 ))}
               </div>
             </div>
+
+            <PriceAssumptions priceAssumes={loadedQuote.priceAssumes} notIncluded={loadedQuote.notIncluded} />
 
             {/* Totals & Deposit */}
             <div className="quote-totals flex flex-col items-start justify-between gap-6 border-t border-slate-200 pt-4 sm:flex-row sm:items-center">
@@ -1343,7 +1347,9 @@ export default function CustomerQuoteClient({
                     className="mt-0.5 h-5 w-5 shrink-0 rounded text-emerald-600 focus:ring-emerald-500"
                   />
                   <span>
-                    I agree to the terms, scope of work, and deposit schedule stated in this quotation.
+                    {loadedQuote.priceAssumes?.trim() || loadedQuote.notIncluded?.trim()
+                      ? "I agree to the terms, scope of work, what the price assumes and does not include, and the deposit schedule stated in this quotation."
+                      : "I agree to the terms, scope of work, and deposit schedule stated in this quotation."}
                   </span>
                 </label>
                 {decisionError === TERMS_ERROR && (

@@ -13,6 +13,7 @@ import {
   deleteCloudQuoteTemplate,
   INVOICE_RENUMBERED_EVENT,
 } from "./supabase";
+import { cleanScopeNote } from "./quote-scope.mjs";
 import { rateColumnsFromMemory } from "./account-rates.mjs";
 import * as Sentry from "@sentry/nextjs";
 import { CLOUD_SAVE_FAILED_EVENT, saveOnlineWithRetry, type CloudSyncResult } from "./cloud-retry.mjs";
@@ -88,6 +89,10 @@ export interface QuoteAcceptance {
   depositPercent: number;
   deposit: number;
   depositCovers?: string;
+  /** What the price does not cover. Optional. */
+  notIncluded?: string;
+  /** What the price assumes, e.g. boards sound. Optional. */
+  priceAssumes?: string;
   stagePayments: StagePayment[];
   selectedOptionId?: string;
   selectedOptionLabel?: string;
@@ -118,6 +123,10 @@ export interface Quote {
   deposit: number;
   /** What the deposit pays for. Absent until the trade writes it. */
   depositCovers?: string;
+  /** What the price does not cover. Optional. */
+  notIncluded?: string;
+  /** What the price assumes, e.g. boards sound. Optional. */
+  priceAssumes?: string;
   /** Stage payments. Absent, or empty, means the balance is due on completion. */
   stagePayments?: StagePayment[];
   status: "Draft" | "Sent" | "Viewed" | "Accepted" | "Rejected" | "Expired";
@@ -890,6 +899,8 @@ export function saveQuote(
       total,
       deposit,
       depositCovers: payment.depositCovers,
+      notIncluded: cleanScopeNote(quote.notIncluded) || undefined,
+      priceAssumes: cleanScopeNote(quote.priceAssumes) || undefined,
       stagePayments: payment.stagePayments.length ? payment.stagePayments : undefined,
       validityDays,
       version,
@@ -919,6 +930,8 @@ export function saveQuote(
       total,
       deposit,
       depositCovers: payment.depositCovers,
+      notIncluded: cleanScopeNote(quote.notIncluded) || undefined,
+      priceAssumes: cleanScopeNote(quote.priceAssumes) || undefined,
       stagePayments: payment.stagePayments.length ? payment.stagePayments : undefined,
       validityDays,
       createdAt: todayInLondon(),

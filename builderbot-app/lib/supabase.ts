@@ -18,6 +18,7 @@ import { chargesVat } from "./vat.mjs";
 import { londonDateOf, todayInLondon } from "./london-date.mjs";
 import { cleanRebookDate, cleanRebookMonths } from "./rebook-rules.mjs";
 import { cleanDepositCovers, cleanStagePayments, paymentFieldsFromStored } from "./payment-schedule.mjs";
+import { cleanScopeNote } from "./quote-scope.mjs";
 import {
   VERSION_SAVE_BLOCKED,
   cleanSnapshots,
@@ -134,6 +135,8 @@ export function mapRowToQuote(row: Record<string, unknown>): Quote {
     depositPercent: Number(row.deposit_percent ?? 20),
     deposit: Number(row.deposit ?? 0),
     ...paymentFieldsFromStored(row),
+    notIncluded: cleanScopeNote(row.not_included) || undefined,
+    priceAssumes: cleanScopeNote(row.price_assumes) || undefined,
     status: (row.status as Quote["status"]) || "Draft",
     viewedAt: row.viewed_at ? String(row.viewed_at) : undefined,
     viewCount: Number(row.view_count) || 0,
@@ -261,6 +264,9 @@ const OPTIONAL_QUOTE_COLUMNS = [
   "version",
   "accepted_versions",
   "start_within_cancellation",
+  // Added by 20261222120000_quote_included_and_assumptions.sql. Until that runs, these stay on this phone.
+  "not_included",
+  "price_assumes",
 ];
 
 /** Column names named in a database error, so a missing new column does not drop the older ones. */
@@ -288,7 +294,7 @@ async function writeQuoteRow(sb: SupabaseClient, row: Record<string, unknown>) {
 
 /** True when the save failed only because an optional column is not in the database yet. */
 export function isMissingOptionalQuoteColumn(message: string): boolean {
-  return /photo|option|sent_at|reminder|deposit_covers|stage_payments|accepted_versions|start_within_cancellation|column "version"|validity_days/i.test(
+  return /photo|option|sent_at|reminder|deposit_covers|stage_payments|accepted_versions|start_within_cancellation|column "version"|not_included|price_assumes|validity_days/i.test(
     message
   );
 }
@@ -383,6 +389,8 @@ export async function syncQuoteToCloud(quote: Quote): Promise<CloudSaveResult> {
       deposit_percent: quote.depositPercent,
       deposit: recalculated.deposit,
       deposit_covers: cleanDepositCovers(quote.depositCovers) || null,
+      not_included: cleanScopeNote(quote.notIncluded) || null,
+      price_assumes: cleanScopeNote(quote.priceAssumes) || null,
       stage_payments: cleanStagePayments(quote.stagePayments),
       status: quote.status,
       accepted_signature_name: quote.acceptedSignatureName || null,

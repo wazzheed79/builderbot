@@ -77,6 +77,8 @@ CREATE TABLE IF NOT EXISTS public.quotes (
   deposit NUMERIC NOT NULL CHECK (deposit >= 0),
   -- What the deposit pays for. Null until the trade sets it.
   deposit_covers TEXT,
+  not_included TEXT,
+  price_assumes TEXT,
   -- Stage payments: JSON list of {label, percent, due}. Empty until one is added.
   stage_payments JSONB NOT NULL DEFAULT '[]'::jsonb,
   status TEXT NOT NULL DEFAULT 'Draft' CHECK (status IN ('Draft', 'Sent', 'Viewed', 'Accepted', 'Rejected', 'Expired')),
@@ -320,6 +322,8 @@ BEGIN
       'depositPercent', v_quote.deposit_percent,
       'deposit', v_quote.deposit,
       'depositCovers', NULLIF(btrim(COALESCE(v_quote.deposit_covers, '')), ''),
+      'notIncluded', NULLIF(btrim(COALESCE(v_quote.not_included, '')), ''),
+      'priceAssumes', NULLIF(btrim(COALESCE(v_quote.price_assumes, '')), ''),
       'stagePayments', COALESCE(v_quote.stage_payments, '[]'::jsonb),
       'status', v_quote.status,
       'viewedAt', v_quote.viewed_at,
@@ -625,6 +629,8 @@ $$;
 ALTER TABLE public.quotes ADD COLUMN IF NOT EXISTS photos JSONB DEFAULT '[]'::jsonb;
 ALTER TABLE public.quotes ADD COLUMN IF NOT EXISTS validity_days INT;
 ALTER TABLE public.quotes ADD COLUMN IF NOT EXISTS deposit_covers TEXT;
+ALTER TABLE public.quotes ADD COLUMN IF NOT EXISTS not_included TEXT;
+ALTER TABLE public.quotes ADD COLUMN IF NOT EXISTS price_assumes TEXT;
 ALTER TABLE public.quotes ADD COLUMN IF NOT EXISTS stage_payments JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS default_deposit_covers TEXT;
 
@@ -711,6 +717,22 @@ DECLARE
     'updated_at', 'view_count', 'viewed_at', 'first_viewed_at', 'last_viewed_at', 'viewed_ip'
   ];
 BEGIN
+  -- Accepting: add what the price assumes and leaves out to the saved record of this version.
+  IF NEW.status = 'Accepted' AND OLD.status IS DISTINCT FROM 'Accepted'
+     AND jsonb_typeof(NEW.accepted_versions) = 'array' THEN
+    SELECT COALESCE(jsonb_agg(
+      CASE WHEN COALESCE((elem->>'version')::int, 0) = COALESCE(NEW.version, 1)
+        THEN elem || jsonb_build_object(
+          'notIncluded', NULLIF(btrim(COALESCE(NEW.not_included, '')), ''),
+          'priceAssumes', NULLIF(btrim(COALESCE(NEW.price_assumes, '')), ''))
+        ELSE elem END
+      ORDER BY ord), '[]'::jsonb)
+      INTO v_history
+    FROM jsonb_array_elements(NEW.accepted_versions) WITH ORDINALITY AS t(elem, ord);
+    NEW.accepted_versions := v_history;
+    RETURN NEW;
+  END IF;
+
   IF OLD.status = 'Accepted' AND NEW.status = 'Accepted' THEN
     IF (v_old - v_ignore) IS DISTINCT FROM (v_new - v_ignore) THEN
       RAISE EXCEPTION 'An accepted quote is locked. Create a new version before changing it.';
@@ -734,6 +756,8 @@ BEGIN
       'depositPercent', COALESCE(v_old->'deposit_percent', '0'::jsonb),
       'deposit', COALESCE(v_old->'deposit', '0'::jsonb),
       'depositCovers', NULLIF(btrim(COALESCE(v_old->>'deposit_covers', '')), ''),
+      'notIncluded', NULLIF(btrim(COALESCE(v_old->>'not_included', '')), ''),
+      'priceAssumes', NULLIF(btrim(COALESCE(v_old->>'price_assumes', '')), ''),
       'stagePayments', CASE
         WHEN jsonb_typeof(v_old->'stage_payments') = 'array' THEN v_old->'stage_payments'
         ELSE '[]'::jsonb
@@ -1141,3 +1165,44 @@ REVOKE ALL ON FUNCTION public.record_public_quote_view(TEXT, TEXT, INTEGER) FROM
 REVOKE ALL ON FUNCTION public.record_public_quote_view(TEXT, TEXT, INTEGER) FROM anon;
 REVOKE ALL ON FUNCTION public.record_public_quote_view(TEXT, TEXT, INTEGER) FROM authenticated;
 GRANT EXECUTE ON FUNCTION public.record_public_quote_view(TEXT, TEXT, INTEGER) TO service_role;
+
+-- What the price assumes and leaves out (20261222120000).
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'quotes_scope_notes_length') THEN
+    ALTER TABLE public.quotes ADD CONSTRAINT quotes_scope_notes_length CHECK (
+      (not_included IS NULL OR length(not_included) <= 600)
+      AND (price_assumes IS NULL OR length(price_assumes) <= 600)
+    );
+  END IF;
+END $$;
+
+-- The signed acceptance row keeps both notes too.
+CREATE OR REPLACE FUNCTION public.add_scope_notes_to_acceptance()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+DECLARE
+  v_quote RECORD;
+BEGIN
+  SELECT not_included, price_assumes INTO v_quote FROM public.quotes WHERE token = NEW.quote_token;
+  IF FOUND THEN
+    NEW.snapshot := COALESCE(NEW.snapshot, '{}'::jsonb) || jsonb_build_object(
+      'notIncluded', NULLIF(btrim(COALESCE(v_quote.not_included, '')), ''),
+      'priceAssumes', NULLIF(btrim(COALESCE(v_quote.price_assumes, '')), '')
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS quote_acceptances_scope_notes ON public.quote_acceptances;
+CREATE TRIGGER quote_acceptances_scope_notes
+  BEFORE INSERT ON public.quote_acceptances
+  FOR EACH ROW
+  EXECUTE FUNCTION public.add_scope_notes_to_acceptance();
+
+REVOKE ALL ON FUNCTION public.add_scope_notes_to_acceptance() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.add_scope_notes_to_acceptance() FROM anon;
+REVOKE ALL ON FUNCTION public.add_scope_notes_to_acceptance() FROM authenticated;

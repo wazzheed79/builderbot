@@ -1,3 +1,4 @@
+import { cleanScopeNote } from "./quote-scope.mjs";
 import { clampValidityDays, generateToken, recalculateQuoteTotals } from "./quote-rules.mjs";
 import { paymentFieldsForSave } from "./payment-schedule.mjs";
 
@@ -51,6 +52,8 @@ export function trimWorkingDraft(draft, nowIso) {
     vatEnabled: Boolean(draft.vatEnabled),
     depositPercent: Number(draft.depositPercent) || 0,
     depositCovers: payment.depositCovers || "",
+    notIncluded: String(draft.notIncluded || "").slice(0, 600),
+    priceAssumes: String(draft.priceAssumes || "").slice(0, 600),
     stagePayments: payment.stagePayments,
     validityDays: clampValidityDays(draft.validityDays),
     selectedCustomerId: String(draft.selectedCustomerId || ""),
@@ -232,6 +235,8 @@ export function toCloudDraftQuote(snapshot, createdAt) {
     depositPercent,
     deposit: totals.deposit,
     depositCovers: payment.depositCovers,
+    notIncluded: cleanScopeNote(snapshot.notIncluded) || undefined,
+    priceAssumes: cleanScopeNote(snapshot.priceAssumes) || undefined,
     stagePayments: payment.stagePayments,
     validityDays: clampValidityDays(snapshot.validityDays) ?? undefined,
     status: "Draft",

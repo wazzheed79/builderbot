@@ -108,6 +108,7 @@ import { customerForQuote } from "@/lib/quote-customer-rules.mjs";
 import { QuoteFollowUp } from "@/components/quotes/QuoteFollowUp";
 import { BusinessNamePrompt } from "@/components/BusinessNamePrompt";
 import VatTotals from "@/components/VatTotals";
+import ScopeNotes from "@/components/quotes/ScopeNotes";
 import NumberField from "@/components/NumberField";
 import { todayInLondon } from "@/lib/london-date.mjs";
 import {
@@ -188,6 +189,8 @@ function draftFingerprint(snapshot: Record<string, unknown>) {
     vatEnabled: snapshot.vatEnabled,
     depositPercent: snapshot.depositPercent,
     depositCovers: snapshot.depositCovers,
+    notIncluded: snapshot.notIncluded,
+    priceAssumes: snapshot.priceAssumes,
     stagePayments: snapshot.stagePayments,
     validityDays: snapshot.validityDays,
     selectedCustomerId: snapshot.selectedCustomerId,
@@ -249,6 +252,8 @@ export default function QuotesClient() {
   const [vatEnabled, setVatEnabled] = useState(DEFAULT_BUSINESS_PROFILE.vatRegistered === true);
   const [depositPercent, setDepositPercent] = useState(DEFAULT_BUSINESS_PROFILE.defaultDepositPercent ?? 20);
   const [depositCovers, setDepositCovers] = useState(DEFAULT_BUSINESS_PROFILE.defaultDepositCovers || "");
+  const [notIncluded, setNotIncluded] = useState("");
+  const [priceAssumes, setPriceAssumes] = useState("");
   const [stagePayments, setStagePayments] = useState<StageRow[]>([]);
   const [validityDays, setValidityDays] = useState(
     effectiveValidityDays(null, DEFAULT_BUSINESS_PROFILE.quoteValidityDays)
@@ -299,6 +304,8 @@ export default function QuotesClient() {
     vatEnabled,
     depositPercent,
     depositCovers,
+    notIncluded,
+    priceAssumes,
     stagePayments,
     validityDays,
     clientName,
@@ -385,6 +392,8 @@ export default function QuotesClient() {
       vatEnabled,
       depositPercent,
       depositCovers,
+      notIncluded,
+      priceAssumes,
       stagePayments,
       validityDays,
       clientName,
@@ -467,6 +476,8 @@ export default function QuotesClient() {
     vatEnabled,
     depositPercent,
     depositCovers,
+    notIncluded,
+    priceAssumes,
     stagePayments,
     validityDays,
     clientName,
@@ -577,6 +588,8 @@ export default function QuotesClient() {
       setVatEnabled(quote.vatEnabled);
       setDepositPercent(quote.depositPercent);
       setDepositCovers(quote.depositCovers || "");
+      setNotIncluded(quote.notIncluded || "");
+      setPriceAssumes(quote.priceAssumes || "");
       setStagePayments(
         (quote.stagePayments || []).map((stage, index) => ({
           ...stage,
@@ -1234,6 +1247,8 @@ export default function QuotesClient() {
       depositPercent: draft.depositPercent,
       deposit: priced.deposit,
       depositCovers: draft.depositCovers,
+      notIncluded: draft.notIncluded,
+      priceAssumes: draft.priceAssumes,
       stagePayments: draft.stagePayments,
       validityDays: clampValidityDays(draft.validityDays) ?? undefined,
       version: existing?.version ?? 1,
@@ -1470,6 +1485,8 @@ export default function QuotesClient() {
     setVatEnabled(Boolean(draft.vatEnabled));
     setDepositPercent(Number(draft.depositPercent) || 0);
     setDepositCovers(String(draft.depositCovers || ""));
+    setNotIncluded(String(draft.notIncluded || ""));
+    setPriceAssumes(String(draft.priceAssumes || ""));
     setStagePayments(asStageRows(Array.isArray(draft.stagePayments) ? (draft.stagePayments as StagePayment[]) : []));
     setValidityDays(effectiveValidityDays(draft, profile.quoteValidityDays));
     if (draft.activeQuoteId) {
@@ -1520,6 +1537,8 @@ export default function QuotesClient() {
       vatEnabled,
       depositPercent,
       depositCovers: profile.defaultDepositCovers || "",
+      notIncluded: "",
+      priceAssumes: "",
       stagePayments: [] as StageRow[],
       validityDays,
       clientName: "",
@@ -2281,6 +2300,20 @@ export default function QuotesClient() {
                 isAiDraft={isAiDraft}
                 estimateOnly={estimateOnly}
                 onAcknowledgeAiDraft={() => setIsAiDraft(false)}
+              />
+
+              <ScopeNotes
+                notIncluded={notIncluded}
+                priceAssumes={priceAssumes}
+                disabled={quoteLocked}
+                onNotIncluded={(value) => {
+                  markDraftEdited();
+                  setNotIncluded(value);
+                }}
+                onPriceAssumes={(value) => {
+                  markDraftEdited();
+                  setPriceAssumes(value);
+                }}
               />
             </div>
           ) : (
