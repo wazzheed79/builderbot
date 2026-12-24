@@ -1,3 +1,4 @@
+import { britishReply } from "./british-spelling.mjs";
 // Shared Gemini settings for the quote routes.
 // The model id is read once here so generate and expand cannot drift apart.
 
@@ -137,6 +138,7 @@ export function shouldUseRoughEstimate(error) {
 }
 
 /**
+ * The reply as data, with American spellings put into British ones.
  * @param {string} text
  */
 export function parseGeminiJson(text) {
@@ -151,7 +153,7 @@ export function parseGeminiJson(text) {
 
   const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
   const body = fenced ? fenced[1].trim() : trimmed;
-  return JSON.parse(body);
+  return britishReply(JSON.parse(body));
 }
 
 /**

@@ -29,6 +29,7 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ### Fixed
 
+- American spellings in an AI quote, such as “aluminum”, “color”, and “gray”, are changed to British ones before anyone sees them. This covers the title, scope, lines, and Better and Premium points. Quotes already saved are not changed. No database migration.
 - Labour says the same hours it bills. “2 days for 2 of us” reads “2 people × 2 days × 8 hours = 32 hours” on the labour line and above the breakdown, instead of “2 days counted as 16 hours” (Indie Hackers feedback from @adhikyrsh, 24 Dec). The sum is only stated when it matches the hours on the quote. If it does not match, the quote builder warns the trade and the customer sees no sum. The customer no longer sees “Check the hours and the rate”, which was meant for the trade. No database migration.
 - The rough estimate bills everyone named in the notes. It billed 16 hours for two people over two days, so labour came out at half. When a rough estimate has two labour lines, they now share the hours in the notes instead of each billing all of them.
 - The scope follows the price the customer picks. Better and Premium lead with what they change (“Composite boards instead of treated timber boards”) above the Standard scope, and say which wording applies. This shows on the customer quote, printout, accepted quote, try-it preview, and the notes of an invoice made from the quote. It is read from the priced lines, so quotes already sent show it too. No database migration.
