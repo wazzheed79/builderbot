@@ -2282,6 +2282,7 @@ export default function QuotesClient() {
               {/* Modular Line Item Editor */}
               <LineItemEditor
                 items={items}
+                jobNotes={originalNotes || notesInput}
                 onAddItem={handleAddItem}
                 onAddCallOut={handleAddCallOut}
                 onAddPrice={(line) => {

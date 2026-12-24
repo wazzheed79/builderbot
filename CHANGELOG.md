@@ -29,6 +29,11 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ### Fixed
 
+- Labour says the same hours it bills. “2 days for 2 of us” reads “2 people × 2 days × 8 hours = 32 hours” on the labour line and above the breakdown, instead of “2 days counted as 16 hours” (Indie Hackers feedback from @adhikyrsh, 24 Dec). The sum is only stated when it matches the hours on the quote. If it does not match, the quote builder warns the trade and the customer sees no sum. The customer no longer sees “Check the hours and the rate”, which was meant for the trade. No database migration.
+- The rough estimate bills everyone named in the notes. It billed 16 hours for two people over two days, so labour came out at half. When a rough estimate has two labour lines, they now share the hours in the notes instead of each billing all of them.
+- The scope follows the price the customer picks. Better and Premium lead with what they change (“Composite boards instead of treated timber boards”) above the Standard scope, and say which wording applies. This shows on the customer quote, printout, accepted quote, try-it preview, and the notes of an invoice made from the quote. It is read from the priced lines, so quotes already sent show it too. No database migration.
+- Refreshing the try-it page, or signing up from it, no longer changes the Better and Premium prices. The priced upgrades were not saved with the preview, so they went back to the flat 15% and 30%.
+
 - The hourly or day rate you confirm (or set in Settings or the calculator) now prices the labour on a new quote, even when your price list has a general labour line. Before, a saved “Labour £40/hr” row beat a confirmed £45/hr and the line said “From your price list” (TestMyBuild, 21 Dec). A labour price named for a job, such as “Consumer unit change”, still comes from the price list. No database migration.
 - The same job notes give the same quote more reliably: Gemini is asked with a fixed seed, after the same switch job came back as 1 hour one time and half an hour the next (TestMyBuild, 21 Dec). Google describes a seed as best effort.
 - Radiator wording on Standard, Better, and Premium says “radiators” when more than one radiator is quoted, and Standard mentions a system flush when one is on the quote (TestMyBuild, 19 Dec).

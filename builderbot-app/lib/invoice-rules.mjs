@@ -1,3 +1,4 @@
+import { scopeTextForTier } from "./tier-scope.mjs";
 import { recalculateQuoteTotals, roundMoney, generateToken } from "./quote-rules.mjs";
 import { quoteChargesVat } from "./vat.mjs";
 import { todayInLondon } from "./london-date.mjs";
@@ -287,7 +288,7 @@ export function buildInvoiceFromQuote(input) {
       optionId: pack.optionId || undefined,
       optionLabel: pack.optionLabel || undefined,
       title: clean(quote.title) || "Invoice",
-      notes: clean(quote.notes),
+      notes: scopeTextForTier(clean(quote.notes), pack.items, quote.options),
       clientName: clean(quote.clientName) || "Customer",
       clientCompany: clean(quote.clientCompany) || undefined,
       clientAddress: clean(quote.clientAddress) || "Address to be confirmed",

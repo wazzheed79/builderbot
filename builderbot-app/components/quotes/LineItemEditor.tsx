@@ -7,10 +7,12 @@ import PriceListPicker, { type PickedPriceLine } from "@/components/quotes/Price
 import { useCallOutFee } from "@/components/quotes/useCallOutFee";
 import { formatGbp } from "@/lib/quote-print.mjs";
 import { LineItem, roundMoney } from "@/lib/storage";
-import { labourAssumptionFromItems } from "@/lib/labour-assumption.mjs";
+import { labourAssumptionFromItems, labourHoursWarning } from "@/lib/labour-assumption.mjs";
 
 interface LineItemEditorProps {
   items: LineItem[];
+  /** The job in the trade's own words, to check the labour hours against. */
+  jobNotes?: string;
   onAddItem: (type: "material" | "labor") => void;
   onAddCallOut?: () => void;
   onAddPrice?: (item: PickedPriceLine) => void;
@@ -26,6 +28,7 @@ interface LineItemEditorProps {
 
 export default function LineItemEditor({
   items,
+  jobNotes = "",
   onAddItem,
   onAddCallOut,
   onAddPrice,
@@ -40,7 +43,7 @@ export default function LineItemEditor({
   const [pickerOpen, setPickerOpen] = useState(false);
   const callOutFee = useCallOutFee();
   const fromList = items.filter((item) => item.usualPrice).length;
-  const labourNote = labourAssumptionFromItems(items);
+  const labourNote = labourAssumptionFromItems(items) || labourHoursWarning(jobNotes, items);
 
   const openPicker = () => {
     if (onBrowsePrices) {
