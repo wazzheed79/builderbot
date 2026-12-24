@@ -1,5 +1,6 @@
 // Pure JavaScript trade estimator rules with realistic UK trade rates and itemizations.
 // Used as the smart offline/instant engine in app/api/quote/generate/route.ts.
+import { roundMoney } from "./quote-rules.mjs";
 import { applyLabourAssumption, statedLabourHours } from "./labour-assumption.mjs";
 export { statedLabourHours };
 
@@ -1025,12 +1026,20 @@ export function estimateTradeJob(notes = "", trade = "", pricingMemory = null, p
 
   const statedHours = statedLabourHours(notes);
   if (statedHours != null) {
-    for (const it of items) {
-      if (it.type === "labor") {
-        it.quantity = statedHours;
-        it.unit = "hrs";
-      }
-    }
+    // The notes give the total, so two labour lines share it instead of each billing all of it.
+    const labour = items.filter((it) => it.type === "labor");
+    const usual = labour.reduce((sum, it) => sum + it.quantity, 0);
+    let left = statedHours;
+    labour.forEach((it, index) => {
+      const after = labour.length - 1 - index;
+      const step = statedHours >= labour.length ? 0.5 : 0.1;
+      const fair = Math.round((statedHours * it.quantity) / usual / step) * step;
+      // Every line keeps some time, and the last one takes what is left.
+      const share = after === 0 ? roundMoney(left) : roundMoney(Math.max(step, Math.min(fair, left - after * step)));
+      it.quantity = share;
+      it.unit = "hrs";
+      left -= share;
+    });
   }
   // Calibrate with personal pricing memory DNA if provided
   if (pricingMemory && typeof pricingMemory === "object") {

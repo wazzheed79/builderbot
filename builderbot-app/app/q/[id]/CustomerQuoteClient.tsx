@@ -39,7 +39,7 @@ import { displayBusinessName } from "@/lib/business-name.mjs";
 import { bankInstruction, formatGbp, preparePrintableQuote } from "@/lib/quote-print.mjs";
 import { choiceHelp } from "@/lib/tier-differences.mjs";
 import { labourAssumptionFromItems } from "@/lib/labour-assumption.mjs";
-import { IncludedFromLines, PriceAssumptions } from "@/components/quotes/QuoteScopeView";
+import { PriceAssumptions, ScopeOfWork } from "@/components/quotes/QuoteScopeView";
 import TierChangeList from "@/components/quotes/TierChangeList";
 import VatTotals from "@/components/VatTotals";
 import PaymentSchedule from "@/components/quotes/PaymentSchedule";
@@ -907,17 +907,7 @@ export default function CustomerQuoteClient({
 
           {/* Scope of Work */}
           <div className="space-y-6 p-4 sm:p-8">
-            {loadedQuote.notes && (
-              <div>
-                <h2 className="text-xs font-extrabold uppercase tracking-widest text-slate-400 mb-2">
-                  Scope of Work & Specification
-                </h2>
-                <p className="quote-line-long text-sm text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-200 leading-relaxed font-normal wrap-break-word whitespace-pre-wrap">
-                  {loadedQuote.notes}
-                </p>
-              </div>
-            )}
-            {!loadedQuote.notes ? <IncludedFromLines quote={{ notes: loadedQuote.notes, items: shownItems }} /> : null}
+            <ScopeOfWork notes={loadedQuote.notes} items={shownItems} options={loadedQuote.options} />
 
             {offeringChoice && (
               <div className="quote-choice">
@@ -959,9 +949,9 @@ export default function CustomerQuoteClient({
               <h2 className="mb-3 text-xs font-extrabold uppercase tracking-widest text-stone-600">
                 Itemised cost breakdown
               </h2>
-              {labourAssumptionFromItems(loadedQuote.items) ? (
+              {labourAssumptionFromItems(shownItems, "customer") ? (
                 <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-950">
-                  {labourAssumptionFromItems(loadedQuote.items)}
+                  {labourAssumptionFromItems(shownItems, "customer")}
                 </p>
               ) : null}
               <div className="divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200">

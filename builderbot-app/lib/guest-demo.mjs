@@ -13,7 +13,7 @@ import {
   repairLineItem,
 } from "./quote-ai.mjs";
 import { buildChoiceOptions } from "./quote-options.mjs";
-import { sanitizeTierUpgrades } from "./tier-upgrades.mjs";
+import { sanitizeTierUpgrades, tierUpgradesFromOptions } from "./tier-upgrades.mjs";
 import { applyLabourAssumption } from "./labour-assumption.mjs";
 import { tierChangesFromOptions } from "./tier-differences.mjs";
 
@@ -106,7 +106,8 @@ export function validateGuestNotes(notes) {
  *   notes?: unknown,
  *   trade?: unknown,
  *   tierChanges?: unknown,
- *   tierUpgrades?: unknown
+ *   tierUpgrades?: unknown,
+ *   options?: unknown
  * }} input
  */
 export function guestQuotePayload(input) {
@@ -174,6 +175,7 @@ function normalizeGuestDemo(parsed, nowMs) {
     notice: row.notice,
     notes: row.notes,
     tierChanges: row.tierChanges,
+    tierUpgrades: row.tierUpgrades,
   });
   if (!Array.isArray(payload.items) || payload.items.length === 0) return null;
   if (!Array.isArray(payload.options) || payload.options.length < 2) return null;
@@ -217,7 +219,12 @@ export function readGuestDemoQuote(storage, nowMs = Date.now()) {
  */
 export function writeGuestDemoQuote(storage, payload, nowIso) {
   if (!storage || typeof storage.setItem !== "function") return false;
-  const safe = guestQuotePayload(payload);
+  // The payload is a finished quote, so its upgrades and wording are on its options.
+  const safe = guestQuotePayload({
+    ...payload,
+    tierChanges: payload?.tierChanges ?? tierChangesFromOptions(payload?.options),
+    tierUpgrades: payload?.tierUpgrades ?? tierUpgradesFromOptions(payload?.options),
+  });
   if (!safe.items.length) return false;
   const record = {
     v: 1,
@@ -230,6 +237,8 @@ export function writeGuestDemoQuote(storage, payload, nowIso) {
     estimateOnly: safe.estimateOnly,
     notice: safe.notice,
     tierChanges: tierChangesFromOptions(safe.options),
+    // Without these, a refresh or a sign-up would reprice Better and Premium.
+    tierUpgrades: tierUpgradesFromOptions(safe.options),
   };
   const text = JSON.stringify(record);
   if (text.length > MAX_STORED_CHARS) return false;

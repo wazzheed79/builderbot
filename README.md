@@ -162,6 +162,10 @@ A longer click-by-click list for a first deploy is in [BETA_SETUP.md](BETA_SETUP
 
 Dates are the dates on the commits. The same history, in [Keep a Changelog](https://keepachangelog.com/) form, is in [CHANGELOG.md](CHANGELOG.md).
 
+### 24 December 2026
+
+- Labour wording matches the hours billed when more than one person is on the job, the scope changes with Standard, Better, or Premium, the rough estimate bills everyone named in the notes, and try-it prices no longer change on a refresh.
+
 ### 22 December 2026
 
 - Quotes can say what the price assumes and what is not included (after the 20261222120000 migration), quotes with no written scope show what's included from the job lines, and overdue invoices get a one-tap polite reminder on the invoice and the dashboard.

@@ -9,6 +9,7 @@ import VatTotals from "@/components/VatTotals";
 import { GUEST_PLACEHOLDER_BUSINESS } from "@/lib/guest-demo.mjs";
 import { choiceHelp } from "@/lib/tier-differences.mjs";
 import { labourAssumptionFromItems } from "@/lib/labour-assumption.mjs";
+import { ScopeOfWork } from "@/components/quotes/QuoteScopeView";
 import TierChangeList from "@/components/quotes/TierChangeList";
 
 type PreviewItem = {
@@ -54,7 +55,7 @@ export default function GuestQuotePreview({ quote }: { quote: GuestPreviewQuote 
   const [pickedId, setPickedId] = useState(options[0]?.id || "");
   const chosen = options.find((option) => option.id === pickedId) || options[0];
   const items = chosen?.items || quote.items;
-  const labourNote = labourAssumptionFromItems(items);
+  const labourNote = labourAssumptionFromItems(items, "customer");
   const standardItems = options[0]?.items || quote.items;
   const printable = preparePrintableQuote({
     items,
@@ -108,16 +109,7 @@ export default function GuestQuotePreview({ quote }: { quote: GuestPreviewQuote 
       </div>
 
       <div className="space-y-6 p-5 sm:p-8">
-        {quote.scopeOfWork && (
-          <div>
-            <h3 className="mb-2 text-xs font-extrabold uppercase tracking-widest text-stone-600">
-              Scope of work
-            </h3>
-            <p className="whitespace-pre-wrap rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm leading-relaxed text-stone-700">
-              {quote.scopeOfWork}
-            </p>
-          </div>
-        )}
+        <ScopeOfWork notes={quote.scopeOfWork} items={items} options={options} />
 
         {options.length > 1 && (
           <div>

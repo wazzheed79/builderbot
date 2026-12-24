@@ -19,6 +19,7 @@ export const TIER_UPGRADES_PROMPT =
   "Each upgrade has text (one short bullet a homeowner understands, British spelling, no prices) and one priced line: " +
   "type ('material', 'labor', or 'service'), description, quantity, unit, and rate in GBP before VAT. " +
   "The priced line is only the EXTRA cost over the tier below, not the full price of the item. " +
+  "For a swap, the text must name both: 'Composite boards instead of treated timber boards'. " +
   "For a swap, price the difference: a brushed chrome switch plate instead of white plastic is about £8 more, not the plate's full price. " +
   "If a Premium upgrade replaces a Better upgrade, price only the extra over Better's choice. " +
   "Every upgrade must improve something already in this job's lines or notes, or add a closely related item for the same work. " +
