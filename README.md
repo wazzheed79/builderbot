@@ -164,6 +164,7 @@ Dates are the dates on the commits. The same history, in [Keep a Changelog](http
 
 ### 24 December 2026
 
+- AI quotes always use British spelling (aluminium, colour, grey).
 - Labour wording matches the hours billed when more than one person is on the job, the scope changes with Standard, Better, or Premium, the rough estimate bills everyone named in the notes, and try-it prices no longer change on a refresh.
 
 ### 22 December 2026

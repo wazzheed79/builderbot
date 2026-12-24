@@ -823,7 +823,7 @@ export function estimateTradeJob(notes = "", trade = "", pricingMemory = null, p
       },
       {
         type: "material",
-        description: "Acoustic Gold Underlay with Built-in DPM & Color-Matched Scotia Beading",
+        description: "Acoustic Gold Underlay with Built-in DPM & Colour-Matched Scotia Beading",
         quantity: 1,
         unit: "lot",
         rate: 75.0,
