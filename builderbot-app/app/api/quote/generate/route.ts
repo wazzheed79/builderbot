@@ -180,7 +180,7 @@ export async function POST(request: NextRequest) {
         "Every rate is the price before VAT. Do not add 20% VAT into the rate. " +
         "Keep the scope of works short: 2 to 4 plain sentences. " +
         "If the notes give labour as a number of days, count 8 hours for each day for each person working: 2 days for 2 people is 32 hours. " +
-        "Bill that total as the quantity in hrs, at the rate for one person. Do not write the days-to-hours sum in the description; it is added afterwards. " +
+        "Bill that total as the quantity in hrs, at the rate for one person. Do not write the days, the people, or the sum in the description; it is added afterwards. " +
         "The scopeOfWork describes the Standard job only. Do not mention Better or Premium in it. " +
         "CRITICAL: NEVER hallucinate or claim legal trade accreditations (such as Gas Safe or NICEIC) unless explicitly mentioned in the notes. " +
         // The Standard / Better / Premium bullets are only asked for when the trade chose

@@ -164,6 +164,7 @@ Dates are the dates on the commits. The same history, in [Keep a Changelog](http
 
 ### 25 December 2026
 
+- The labour line says the days once, and Better and Premium points say “we” and “you”.
 - Dashboard and customer figures leave out demos, count expired quotes, and ignore draft invoices. Premium no longer charges twice for the same kind of upgrade. Saved bank details reach unpaid invoices, overdue invoices show reminders, and the false “Recover it?” message is gone.
 
 ### 24 December 2026

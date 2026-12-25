@@ -559,13 +559,27 @@ export function ordinaryChangePoint(text) {
   return false;
 }
 
+const TRADE_PERSON =
+  /^(?:the\s+)?(?:trades(?:person|man|people)|contractor|installer|decorator|painter|plumber|electrician|builder|joiner|roofer)\s+(?:(?:to|will)\s+([a-z]+)|(supplies|provides|fits))\b/i;
+const PLAIN_VERB = { supplies: "supply", provides: "provide", fits: "fit" };
+
+/**
+ * The customer reads these, so "Tradesperson to supply" becomes "We supply".
+ * @param {string} text
+ */
+function speakToCustomer(text) {
+  return text
+    .replace(TRADE_PERSON, (_, verb, done) => `We ${(verb || PLAIN_VERB[done.toLowerCase()]).toLowerCase()}`)
+    .replace(/\binstead of (?:the )?customer supplying\b/i, "instead of you supplying");
+}
+
 /**
  * @param {unknown} value
  */
 export function cleanBullet(value) {
   if (typeof value !== "string") return "";
   let text = value.replace(/\u0000/g, "").replace(/\s+/g, " ").trim();
-  text = text.replace(/^[-*•]\s+/, "").replace(/[.]+$/g, "").trim();
+  text = speakToCustomer(text.replace(/^[-*•]\s+/, "").replace(/[.]+$/g, "").trim());
   if (text.length < MIN_BULLET || text.length > MAX_BULLET) return "";
   if (PRICE_TEXT.test(text) || VAGUE_LINE.test(text) || ACCREDITATION.test(text)) return "";
   return text;
