@@ -218,6 +218,28 @@ export function labourAssumptionFromQuote(notes, items) {
   return labourAssumptionNote(days, hours, lines[0].rate, { crew: statedLabourCrew(notes) });
 }
 
+const DAYS_IN_BRACKETS = new RegExp(
+  `\\s*\\((?:about\\s+)?(?:(half\\s+a)|${DAY_COUNT})\\s*days?(?:\\s+(?:on site|labour|work))?(?:\\s*(?:for|x|×|with)\\s*(?:${COUNT}\\s*)?[a-z]+)?\\)`,
+  "gi"
+);
+
+/**
+ * The AI sometimes adds its own "(2 days for 1 painter)". Our sum says the same,
+ * so that one goes. If it names different days or people it is left to be seen.
+ * @param {string} description
+ * @param {number} days
+ * @param {number} crew
+ */
+function withoutRepeatedDays(description, days, crew) {
+  return description
+    .replace(DAYS_IN_BRACKETS, (whole, half, count, people) => {
+      const said = half ? 0.5 : toNumber(String(count).toLowerCase());
+      const saidCrew = people ? toNumber(String(people).toLowerCase()) : crew;
+      return said === days && saidCrew === crew ? "" : whole;
+    })
+    .trim();
+}
+
 /**
  * Put the days-to-hours sum on the hourly labour lines, only when it is the
  * number of hours those lines really bill.
@@ -231,12 +253,14 @@ export function applyLabourAssumption(items, notes) {
   if (days == null || hours == null) return items.slice();
   const lines = hourlyLabourLines(items);
   if (lines.length === 0 || billedHours(lines) !== hours) return items.slice();
-  const tag = labourAssumptionTag(days, hours, statedLabourCrew(notes));
+  const crew = statedLabourCrew(notes);
+  const tag = labourAssumptionTag(days, hours, crew);
   const suffix = lines.length > 1 ? ` (part of ${tag})` : ` (${tag})`;
   return items.map((item) => {
     if (!lines.includes(item)) return item;
     const description = String(item.description || "").trim();
     if (readTag(description)) return item;
-    return { ...item, description: `${description.slice(0, 200 - suffix.length).trim()}${suffix}`.trim() };
+    const name = withoutRepeatedDays(description, days, crew) || description;
+    return { ...item, description: `${name.slice(0, 200 - suffix.length).trim()}${suffix}`.trim() };
   });
 }

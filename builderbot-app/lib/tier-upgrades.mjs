@@ -20,6 +20,7 @@ export const TIER_UPGRADES_PROMPT =
   "better: 2 to 4 upgrades on top of Standard. premium: 2 to 4 further upgrades on top of Better. " +
   "Each upgrade has text (one short bullet a homeowner understands, British spelling, no prices) and one priced line: " +
   "type ('material', 'labor', or 'service'), description, quantity, unit, and rate in GBP before VAT. " +
+  "Write bullets to the customer as 'we' and 'you', such as 'We supply trade paint'. Never say 'tradesperson', 'contractor', or 'customer'. " +
   "The priced line is only the EXTRA cost over the tier below, not the full price of the item. " +
   "For a swap, the text must name both: 'Composite boards instead of treated timber boards'. " +
   "For a swap, price the difference: a brushed chrome switch plate instead of white plastic is about £8 more, not the plate's full price. " +

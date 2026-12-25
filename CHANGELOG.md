@@ -29,6 +29,7 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ### Fixed
 
+- The labour line no longer says the days twice, as in “(2 days for 1 painter) (2 days counted as 16 hours)”. Better and Premium points speak to the customer: “We supply …” instead of “Tradesperson to supply …”. No database migration.
 - “Recover it?” only shows when something was typed. Starting a quote from a customer's page and leaving, or adding a line and not touching it, no longer brings it up.
 - Dashboard: “Demo Customer” and the built-in examples are left out of the totals unless there is nothing else. The win rate counts declined, expired, and unanswered quotes past their valid-until date. Invoices due counts sent invoices only, not drafts. Dates read 25 Dec 2026.
 - Customers: each quote counts towards one customer. A quote with no working link to a customer is matched by email, mobile, or name, and the won value is the price the customer accepted. “1 quote” is no longer “1 quotes”.
