@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, use, useMemo } from "react";
+import { quoteCustomerId, winFigures } from "@/lib/quote-stats.mjs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -18,7 +19,7 @@ import {
   TrendingUp,
   UserCheck,
   Wrench,
-  Receipt,
+  ReceiptPoundSterling,
   CheckCircle2,
   ChevronRight,
   X,
@@ -40,7 +41,7 @@ import { QuoteFollowUp } from "@/components/quotes/QuoteFollowUp";
 import DeleteDraftQuote from "@/components/quotes/DeleteDraftQuote";
 import { useTodayIso } from "@/components/invoices/useTodayIso";
 import RebookPicker from "@/components/jobs/RebookPicker";
-import { canCreateInvoiceFromQuote, displayInvoiceStatus } from "@/lib/invoice-rules.mjs";
+import { canCreateInvoiceFromQuote, displayInvoiceStatus, formatUkDate } from "@/lib/invoice-rules.mjs";
 import { captureEvent } from "@/lib/analytics";
 import {
   useClientReady,
@@ -63,7 +64,8 @@ export default function CustomerProfileClient({
   const ready = useClientReady();
   const today = useTodayIso();
   const siteOrigin = useSiteOrigin();
-  const customer = useCustomerList().find((item) => item.id === customerId);
+  const allCustomers = useCustomerList();
+  const customer = allCustomers.find((item) => item.id === customerId);
   const businessProfile = useBusinessProfile();
   const canShareQuotes = hasBusinessName(businessProfile.companyName);
   const allQuotes = useQuoteList();
@@ -83,21 +85,16 @@ export default function CustomerProfileClient({
     [allInvoices, customerId]
   );
   const metrics = useMemo(() => {
-    const quotes = allQuotes.filter(
-      (quote) =>
-        quote.customerId === customerId ||
-        (customer ? quote.clientName.toLowerCase() === customer.name.toLowerCase() : false)
-    );
-    const accepted = quotes.filter((quote) => quote.status === "Accepted");
-    const decided = quotes.filter((quote) => quote.status === "Accepted" || quote.status === "Rejected").length;
-    const totalWon = accepted.reduce((sum, quote) => sum + quote.total, 0);
+    const quotes = allQuotes.filter((quote) => quoteCustomerId(quote, allCustomers) === customerId);
+    const win = winFigures(quotes, new Date(), businessProfile.quoteValidityDays);
     return {
       totalQuotes: quotes.length,
-      totalWon,
-      winRate: decided > 0 ? Math.round((accepted.length / decided) * 100) : 0,
+      totalWon: win.wonTotal,
+      winRate: win.winRate,
+      decided: win.decided,
       quotes,
     };
-  }, [allQuotes, customer, customerId]);
+  }, [allQuotes, allCustomers, customerId, businessProfile.quoteValidityDays]);
 
   // Modal / Creator states
   const [showAddJobModal, setShowAddJobModal] = useState(false);
@@ -247,7 +244,7 @@ export default function CustomerProfileClient({
               )}
             </div>
             <p className="text-xs text-slate-500 flex items-center gap-2">
-              <span>Customer since {customer.createdAt}</span>
+              <span>Customer since {formatUkDate(customer.createdAt) || customer.createdAt}</span>
               <span>•</span>
               <span className="text-emerald-600 font-semibold">Active Client</span>
             </p>
@@ -317,7 +314,7 @@ export default function CustomerProfileClient({
               <p className="text-2xl font-black text-emerald-600 mt-1">£{metrics.totalWon.toFixed(2)}</p>
               <p className="text-xs text-emerald-700 font-semibold mt-0.5 flex items-center gap-1">
                 <TrendingUp className="w-3 h-3" />
-                <span>{metrics.winRate}% win rate</span>
+                <span>{metrics.decided > 0 ? `${metrics.winRate}% win rate` : "No answers yet"}</span>
               </p>
             </div>
             <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
@@ -347,7 +344,7 @@ export default function CustomerProfileClient({
               <p className="text-xs text-slate-500 mt-0.5">{invoices.length} invoices issued</p>
             </div>
             <div className="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
-              <Receipt className="w-6 h-6" />
+              <ReceiptPoundSterling className="w-6 h-6" />
             </div>
           </div>
         </div>
@@ -461,7 +458,7 @@ export default function CustomerProfileClient({
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
               }`}
             >
-              <Receipt className="w-4 h-4" />
+              <ReceiptPoundSterling className="w-4 h-4" />
               <span className="truncate">Invoices</span>
               <span
                 className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
@@ -534,7 +531,7 @@ export default function CustomerProfileClient({
                           </td>
                           <td className="py-4 px-6">
                             <p className="font-semibold text-slate-900 text-xs sm:text-sm">{q.title}</p>
-                            <p className="text-[11px] text-slate-400">{q.createdAt}</p>
+                            <p className="text-[11px] text-slate-400">{formatUkDate(q.createdAt) || q.createdAt}</p>
                           </td>
                           <td className="py-4 px-6 text-right font-extrabold text-slate-900">
                             £{q.total.toFixed(2)}
@@ -578,7 +575,7 @@ export default function CustomerProfileClient({
                                 title="Create an invoice from this quote"
                                 className="inline-flex min-h-11 items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-clay-50 hover:bg-clay-100 text-clay-800 border border-clay-200 transition"
                               >
-                                <Receipt className="w-3 h-3" />
+                                <ReceiptPoundSterling className="w-3 h-3" />
                                 <span>Invoice</span>
                               </button>
                             )}
@@ -728,7 +725,7 @@ export default function CustomerProfileClient({
                       )}
 
                       <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="text-slate-400 text-[11px]">Logged on {job.createdAt}</span>
+                        <span className="text-slate-400 text-[11px]">Logged on {formatUkDate(job.createdAt) || job.createdAt}</span>
 
                         <div className="flex items-center gap-3">
                           {job.quoteId ? (
@@ -775,7 +772,7 @@ export default function CustomerProfileClient({
 
               {invoices.length === 0 ? (
                 <div className="p-12 text-center space-y-3">
-                  <Receipt className="w-10 h-10 text-slate-300 mx-auto" />
+                  <ReceiptPoundSterling className="w-10 h-10 text-slate-300 mx-auto" />
                   <p className="text-sm font-bold text-slate-700">No invoices issued for this customer</p>
                   <p className="text-xs text-slate-400 max-w-sm mx-auto">
                     When a customer accepts a quotation, convert it directly to an invoice with one tap.
@@ -806,7 +803,7 @@ export default function CustomerProfileClient({
                           </td>
                           <td className="py-4 px-6">
                             <p className="font-semibold text-slate-900 text-xs sm:text-sm">{inv.title}</p>
-                            <p className="text-[11px] text-slate-400">Due: {inv.dueDate}</p>
+                            <p className="text-[11px] text-slate-400">Due: {formatUkDate(inv.dueDate) || "not set"}</p>
                           </td>
                           <td className="py-4 px-6 text-right font-bold text-slate-900">
                             £{inv.total.toFixed(2)}

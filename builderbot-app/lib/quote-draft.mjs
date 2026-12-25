@@ -5,7 +5,7 @@ import { tierUpgradesFromOptions } from "./tier-upgrades.mjs";
 
 /**
  * The quote that gets saved. The lines on screen are the quote.
- * Good, Better, and Best are rebuilt from those lines, so a late rough
+ * Standard, Better, and Premium are rebuilt from those lines, so a late rough
  * estimate cannot be what the customer receives.
  */
 export function quoteDraftForSave(draft) {

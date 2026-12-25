@@ -84,7 +84,8 @@ export default function TryClient() {
     setHydrated(true);
     try {
       const rates = getSavedPricingMemory();
-      if (rates && (rates.laborDayRate > 0 || rates.laborHourlyRate > 0)) {
+      // Only a rate they chose. One worked out from old quotes is not "your rates".
+      if (rates?.ratesSetByHand && (rates.laborDayRate > 0 || rates.laborHourlyRate > 0)) {
         setOwnRates({ laborDayRate: rates.laborDayRate, laborHourlyRate: rates.laborHourlyRate });
       }
       const pendingRaw = sessionStorage.getItem(HOME_NOTES_KEY);
@@ -453,6 +454,19 @@ export default function TryClient() {
           </div>
         </div>
       )}
+
+      <footer className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-stone-200 pt-4 text-sm font-semibold text-stone-700">
+        {[
+          ["/", "Back to home"],
+          ["/pricing", "Pricing"],
+          ["/privacy", "Privacy"],
+          ["/terms", "Terms"],
+        ].map(([href, label]) => (
+          <Link key={href} href={href} className="inline-flex min-h-11 items-center underline underline-offset-4">
+            {label}
+          </Link>
+        ))}
+      </footer>
     </div>
   );
 }

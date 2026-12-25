@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { brand } from "@/lib/brand.mjs";
 import { absoluteCanonicalUrl } from "@/lib/site-urls.mjs";
 import { TAX_YEAR_LABEL } from "@/lib/day-rate.mjs";
 import DayRateClient from "./DayRateClient";
+import DayRateCta from "./DayRateCta";
 import { DAY_RATE_FAQ } from "./faq";
 
 const pageUrl = absoluteCanonicalUrl("/day-rate-calculator");
@@ -115,12 +115,7 @@ export default function DayRateCalculatorPage() {
           This is guidance, not tax advice. It treats your trade as your only income and does not
           cover limited companies, CIS refunds or IR35.
         </p>
-        <p className="mt-4">
-          <Link href="/try" className="font-bold text-clay-700 underline">
-            Try free, sign up to send
-          </Link>
-          . Nothing is sent until you have an account.
-        </p>
+        <DayRateCta />
       </section>
     </div>
   );

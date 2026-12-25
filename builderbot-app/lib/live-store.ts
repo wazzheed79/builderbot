@@ -17,6 +17,8 @@ import {
   getQuoteTemplates,
   SavedQuoteTemplate,
   getRecentActivityFeed,
+  getSavedPricingMemory,
+  PricingMemory,
   BusinessProfile,
 } from "./storage";
 
@@ -45,6 +47,8 @@ const EMPTY_METRICS = {
   totalPendingValue: 0,
   totalDraftValue: 0,
   winRate: 0,
+  decidedQuotesCount: 0,
+  examplesOnly: false,
   recentQuotes: EMPTY_QUOTES,
 };
 
@@ -75,7 +79,7 @@ const metricsSlot = { raw: "\u0000", value: EMPTY_METRICS as Metrics };
 const activitySlot = { raw: "\u0000", value: EMPTY_ACTIVITY };
 
 function storageKey() {
-  return [QUOTES_KEY, CUSTOMERS_KEY, JOBS_KEY, INVOICES_KEY]
+  return [QUOTES_KEY, CUSTOMERS_KEY, JOBS_KEY, INVOICES_KEY, PROFILE_KEY]
     .map((key) => localStorage.getItem(key) ?? "")
     .join("\n");
 }
@@ -179,5 +183,33 @@ export function useActivityFeed(): ActivityItem[] {
       return activitySlot.value;
     },
     () => EMPTY_ACTIVITY
+  );
+}
+
+const rateSlot: { raw: string | null; value: PricingMemory | null } = { raw: null, value: null };
+
+function subscribeRates(onChange: () => void) {
+  window.addEventListener("trademate_pricing_memory_updated", onChange);
+  return () => window.removeEventListener("trademate_pricing_memory_updated", onChange);
+}
+
+/**
+ * The rate this person chose, or null. Rates only learned from past quotes do
+ * not count. Updates when the account's rates arrive after sign-in.
+ */
+export function useChosenRates(): PricingMemory | null {
+  return useSyncExternalStore(
+    subscribeRates,
+    () => {
+      const saved = getSavedPricingMemory();
+      const chosen = saved?.ratesSetByHand && saved.laborDayRate > 0 ? saved : null;
+      const raw = JSON.stringify(chosen);
+      if (raw !== rateSlot.raw) {
+        rateSlot.raw = raw;
+        rateSlot.value = chosen;
+      }
+      return rateSlot.value;
+    },
+    () => null
   );
 }

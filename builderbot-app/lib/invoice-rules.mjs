@@ -18,6 +18,19 @@ function clean(value) {
 }
 
 /**
+ * Notes keep their line breaks, so a list of upgrades stays a list.
+ * @param {unknown} value
+ */
+function cleanLines(value) {
+  return String(value ?? "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
  * @param {unknown} token
  */
 export function isPublicInvoiceToken(token) {
@@ -184,6 +197,33 @@ export function paymentDetails(source) {
 }
 
 /**
+ * Not paid, no account number on it, and Settings now has one.
+ * @param {{ status?: unknown, bankAccountNumber?: unknown }} invoice
+ * @param {{ bankAccountNumber?: unknown } | null | undefined} profile
+ */
+export function needsPaymentDetails(invoice, profile) {
+  if (!invoice || normalizeStoredStatus(invoice.status) === "Paid") return false;
+  return !paymentDetails(invoice).ready && paymentDetails(profile).ready;
+}
+
+/**
+ * @template T
+ * @param {T} invoice
+ * @param {{ bankName?: unknown, bankSortCode?: unknown, bankAccountNumber?: unknown }} profile
+ * @returns {T}
+ */
+export function withPaymentDetails(invoice, profile) {
+  const payment = paymentDetails(profile);
+  if (!payment.ready) return invoice;
+  return {
+    ...invoice,
+    bankName: payment.bankName,
+    bankSortCode: payment.sortCode,
+    bankAccountNumber: payment.accountNumber,
+  };
+}
+
+/**
  * A sent, viewed, or accepted quote can become an invoice. A draft cannot.
  * @param {unknown} status
  */
@@ -288,7 +328,7 @@ export function buildInvoiceFromQuote(input) {
       optionId: pack.optionId || undefined,
       optionLabel: pack.optionLabel || undefined,
       title: clean(quote.title) || "Invoice",
-      notes: scopeTextForTier(clean(quote.notes), pack.items, quote.options),
+      notes: scopeTextForTier(cleanLines(quote.notes), pack.items, quote.options),
       clientName: clean(quote.clientName) || "Customer",
       clientCompany: clean(quote.clientCompany) || undefined,
       clientAddress: clean(quote.clientAddress) || "Address to be confirmed",
@@ -352,7 +392,7 @@ export function normalizeStoredInvoice(raw) {
     optionId: clean(source.optionId || source.option_id) || undefined,
     optionLabel: clean(source.optionLabel || source.option_label) || undefined,
     title: clean(source.title) || "Invoice",
-    notes: clean(source.notes),
+    notes: cleanLines(source.notes),
     clientName: clean(source.clientName || source.client_name) || "Customer",
     clientCompany: clean(source.clientCompany || source.client_company) || undefined,
     clientAddress: clean(source.clientAddress || source.client_address) || "",

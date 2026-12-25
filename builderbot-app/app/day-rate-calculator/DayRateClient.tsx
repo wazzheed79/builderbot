@@ -12,7 +12,7 @@ import {
   Link2,
   MessageSquareText,
   Printer,
-  Receipt,
+  ReceiptPoundSterling,
   Share2,
   Sparkles,
   TriangleAlert,
@@ -21,6 +21,7 @@ import NumberField from "@/components/NumberField";
 import { useAuth } from "@/components/AuthProvider";
 import { captureEvent } from "@/lib/analytics";
 import { getPricingMemory, savePricingMemory } from "@/lib/storage";
+import { useChosenRates } from "@/lib/live-store";
 import {
   BANK_HOLIDAYS,
   COST_FIELDS,
@@ -39,6 +40,7 @@ import {
   priceRiseMessage,
   pricingMemoryPatch,
   rateCardQuery,
+  resultAtSavedRate,
   ukDate,
   yearPicture,
 } from "@/lib/day-rate.mjs";
@@ -226,7 +228,7 @@ function VatNotice({ result }: { result: Result }) {
     <section className={`rounded-2xl border p-4 sm:p-5 ${tone}`} aria-labelledby="vat-heading">
       <h2 id="vat-heading" className="flex items-center gap-2 text-base font-black">
         {vat.status === "under" ? (
-          <Receipt className="h-5 w-5" aria-hidden="true" />
+          <ReceiptPoundSterling className="h-5 w-5" aria-hidden="true" />
         ) : (
           <TriangleAlert className="h-5 w-5" aria-hidden="true" />
         )}
@@ -443,7 +445,15 @@ export default function DayRateClient() {
     if (window.location.search) setInputs(inputsFromQuery(window.location.search));
   }
 
-  const result = useMemo(() => calculateDayRate(inputs), [inputs]);
+  const savedRates = useChosenRates();
+  const worked = useMemo(() => calculateDayRate(inputs), [inputs]);
+  // Until a figure is changed, show the rate they already charge, not the example one.
+  const untouched = loaded && inputsToQuery(inputs) === "";
+  const atSavedRate = useMemo(
+    () => (signedIn && untouched ? resultAtSavedRate(worked, savedRates) : null),
+    [signedIn, untouched, worked, savedRates]
+  );
+  const result = atSavedRate ?? worked;
   const tooFew = result.days.tooFew;
 
   useEffect(() => {
@@ -464,7 +474,8 @@ export default function DayRateClient() {
   const cardImageUrl = `/day-rate-calculator/card?${cardQuery}`;
 
   const applyRate = () => {
-    savePricingMemory({ ...getPricingMemory(), ...pricingMemoryPatch(result) });
+    // Showing the saved rate: nothing to change, so it is not written again.
+    if (!atSavedRate) savePricingMemory({ ...getPricingMemory(), ...pricingMemoryPatch(result) });
     setSaved(true);
     captureEvent("day_rate_used", { signed_in: signedIn });
     router.push(signedIn ? "/quotes" : "/try");
@@ -620,9 +631,9 @@ export default function DayRateClient() {
           <Count id="emergency" label="Emergency extra" value={inputs.emergencyUplift} onValue={set("emergencyUplift")} suffix="%" max={500} />
         </Step>
 
-        {!tooFew && <YearPicture result={result} />}
+        {!tooFew && <YearPicture result={worked} />}
         <VatNotice result={result} />
-        <JobCheck result={result} />
+        <JobCheck result={worked} />
         <JobPricer result={result} onQuote={applyRate} />
         <PriceRise result={result} />
       </div>
@@ -632,11 +643,15 @@ export default function DayRateClient() {
           <div className="h-2 bg-clay-600" />
           <div className="p-5 sm:p-6">
             <h2 id="result-heading" className="text-xs font-bold uppercase tracking-widest text-clay-200">
-              Your day rate
+              {atSavedRate ? "Your saved day rate" : "Your day rate"}
             </h2>
             <p className="mt-1 text-5xl font-black tabular-nums tracking-tight sm:text-6xl">{tooFew ? "–" : gbp(result.dayRate)}</p>
             <p className="mt-1 text-sm text-white/70">
-              {tooFew ? "Check the days in step 3" : `before VAT · break-even is ${gbp(result.floorDayRate)}`}
+              {tooFew
+                ? "Check the days in step 3"
+                : atSavedRate
+                  ? "before VAT · from your account"
+                  : `before VAT · break-even is ${gbp(result.floorDayRate)}`}
             </p>
             <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
               {[
@@ -654,6 +669,16 @@ export default function DayRateClient() {
               ))}
             </dl>
             <div className="mt-5 rounded-xl bg-white/5 p-3 text-xs leading-relaxed text-white/80">
+              {atSavedRate && (
+                <span className="mb-1 block font-bold text-white">
+                  The example figures on this page come to {gbp(worked.dayRate)} a day. Put in your own to check your rate.
+                </span>
+              )}
+              {!atSavedRate && signedIn && savedRates && (
+                <span className="mb-1 block font-bold text-white">
+                  Your saved rate is {gbp(savedRates.laborDayRate)} a day, {gbp(savedRates.laborHourlyRate, true)} an hour.
+                </span>
+              )}
               {gbp(result.wanted)} you keep + {gbp(result.taxTotal)} tax, NI{result.studentLoan > 0 ? " and loan" : ""} +{" "}
               {gbp(result.costs)} costs = {gbp(result.turnoverFloor)} ÷ {result.days.billable} paid days, plus a{" "}
               {result.inputs.bufferPercent}% buffer.
@@ -668,7 +693,11 @@ export default function DayRateClient() {
               Use this rate in a quote
             </button>
             <p className="mt-2 hidden text-xs text-white/60 lg:block">
-              Saves these rates in this browser for your quotes. Nothing is sent.
+              {atSavedRate
+                ? "Opens a new quote at your saved rate."
+                : signedIn
+                  ? "Saves these rates to your account for your quotes."
+                  : "Saves these rates in this browser for your quotes. Nothing is sent."}
             </p>
           </div>
         </section>

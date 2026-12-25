@@ -16,7 +16,7 @@ const switchReply = {
     { text: "The back box checked and replaced if it is cracked", type: "material", description: "Metal back box, if needed", quantity: 1, unit: "each", rate: 4 },
   ],
   premium: [
-    { text: "A screwless designer plate in a finish you choose", type: "material", description: "Upgrade to screwless designer plate", quantity: 1, unit: "each", rate: 14 },
+    { text: "A deeper pattress to hide the mark left by the old switch", type: "material", description: "Deep pattress", quantity: 1, unit: "each", rate: 14 },
     { text: "A smart dimmer switch you can set from your phone", type: "material", description: "Smart dimmer switch", quantity: 1, unit: "each", rate: 38 },
     { text: "Extra time to set up and test the smart switch", type: "labor", description: "Smart switch set-up", quantity: 0.5, unit: "hrs", rate: 45 },
   ],

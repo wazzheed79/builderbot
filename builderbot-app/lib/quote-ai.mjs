@@ -3,6 +3,7 @@
 // route can keep the rough estimate instead of saving a broken quote.
 import { z } from "zod";
 import { roundMoney } from "./quote-rules.mjs";
+import { wholePackQuantity } from "./pack-quantity.mjs";
 import { sanitizeTierChanges } from "./tier-differences.mjs";
 
 export const MAX_LINE_ITEMS = 50;
@@ -58,13 +59,16 @@ export function repairLineItem(raw, index) {
   const row = /** @type {Record<string, unknown>} */ (raw);
   const parsedQty = Number(row.quantity);
   const rawQty = parsedQty || 1;
-  const quantity = Math.max(MIN_QUANTITY, Math.min(MAX_QUANTITY, roundMoney(rawQty)));
   const parsedRate = Number(row.rate);
   const rawRate = parsedRate || 0;
   const rate = Math.max(MIN_RATE, Math.min(MAX_RATE, roundMoney(rawRate)));
   const description =
     clipText(row.description, MAX_DESCRIPTION) || `Trade item #${index + 1}`;
   const unit = clipText(row.unit, MAX_UNIT) || "unit";
+  const quantity = Math.max(
+    MIN_QUANTITY,
+    Math.min(MAX_QUANTITY, wholePackQuantity(roundMoney(rawQty), unit, row.type))
+  );
   return {
     type: itemType(row.type),
     description,

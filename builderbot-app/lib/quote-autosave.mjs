@@ -1,6 +1,7 @@
 import { cleanScopeNote } from "./quote-scope.mjs";
 import { clampValidityDays, generateToken, recalculateQuoteTotals } from "./quote-rules.mjs";
 import { paymentFieldsForSave } from "./payment-schedule.mjs";
+import { quoteDraftForSave } from "./quote-draft.mjs";
 
 /** Separate from the saved-quote list, so a refresh cannot wipe a half-written quote. */
 export const WORKING_DRAFT_KEY = "chuffed_quote_working_draft_v1";
@@ -10,7 +11,22 @@ const MAX_PHOTO_CHARS = 180_000;
 const MAX_PHOTOS = 4;
 const MAX_ITEMS = 120;
 
+/** The names a line starts with when it is added empty. */
+const EMPTY_LINE_NAMES = new Set(["", "materials / fixtures", "labour hours"]);
+
+/** @param {any} item */
+function lineHasWork(item) {
+  const name = String(item?.description || "").trim().toLowerCase();
+  if (!EMPTY_LINE_NAMES.has(name)) return true;
+  if (!name) return Number(item?.rate) > 0;
+  // Still exactly as it was added: one, at the starting price.
+  const startingPrice = item?.rateSource === "settings" || Number(item?.rate) === 25;
+  return Number(item?.quantity) !== 1 || !startingPrice;
+}
+
 /**
+ * True when someone has put something into the quote. A customer filled in from
+ * their page, or a line added and not touched, is not work worth recovering.
  * @param {unknown} draft
  */
 export function snapshotHasWork(draft) {
@@ -18,8 +34,8 @@ export function snapshotHasWork(draft) {
   const row = /** @type {Record<string, unknown>} */ (draft);
   const notes = String(row.notesInput || "").trim();
   const title = String(row.quoteTitle || "").trim();
-  const client = String(row.clientName || "").trim();
-  const items = Array.isArray(row.items) ? row.items : [];
+  const client = row.selectedCustomerId ? "" : String(row.clientName || "").trim();
+  const items = (Array.isArray(row.items) ? row.items : []).filter(lineHasWork);
   const photos = Array.isArray(row.photos) ? row.photos : [];
   return Boolean(notes || title || client || items.length || photos.length);
 }
@@ -102,6 +118,51 @@ export function writeWorkingDraft(storage, draft, nowIso) {
  */
 export function clearWorkingDraft(storage) {
   storage.removeItem(WORKING_DRAFT_KEY);
+}
+
+/** @param {any[]} items */
+function lineKey(items) {
+  return (Array.isArray(items) ? items : []).map((item) => [
+    String(item?.type || "material"),
+    String(item?.description || "").trim(),
+    Number(item?.quantity) || 0,
+    String(item?.unit || "").trim(),
+    Number(item?.rate) || 0,
+  ]);
+}
+
+/**
+ * True when the draft says the same as the quote already saved, so there is
+ * nothing left to recover. Saving a quote used to leave a second copy behind.
+ * @param {any} draft
+ * @param {any} saved
+ */
+export function draftIsSaved(draft, saved) {
+  if (!draft || !saved || !draft.activeQuoteId || draft.activeQuoteId !== saved.id) return false;
+  const text = (/** @type {unknown} */ value, placeholder = "") => {
+    const said = String(value || "").trim();
+    return said === placeholder ? "" : said;
+  };
+  const figures = quoteDraftForSave(draft);
+  const optionKey = (/** @type {any} */ options) =>
+    (Array.isArray(options) && options.length > 1 ? options : []).map((option) => [option?.label, lineKey(option?.items)]);
+  const draftPay = paymentFieldsForSave(draft);
+  const savedPay = paymentFieldsForSave(saved);
+  const mine = [
+    text(draft.clientName, "Private Client"), text(draft.clientCompany), text(draft.clientAddress, "Address to be confirmed"),
+    text(draft.clientPhone), text(draft.clientEmail), text(draft.quoteTitle, "Trade Works Specification"), text(draft.notesInput),
+    Boolean(draft.vatEnabled), Number(draft.depositPercent) || 0, draftPay.depositCovers || "", draftPay.stagePayments || [],
+    cleanScopeNote(draft.notIncluded) || "", cleanScopeNote(draft.priceAssumes) || "", clampValidityDays(draft.validityDays),
+    lineKey(figures.items), optionKey(figures.options), (draft.photos || []).length,
+  ];
+  const theirs = [
+    text(saved.clientName, "Private Client"), text(saved.clientCompany), text(saved.clientAddress, "Address to be confirmed"),
+    text(saved.clientPhone), text(saved.clientEmail), text(saved.title, "Trade Works Specification"), text(saved.notes),
+    Boolean(saved.vatEnabled), Number(saved.depositPercent) || 0, savedPay.depositCovers || "", savedPay.stagePayments || [],
+    cleanScopeNote(saved.notIncluded) || "", cleanScopeNote(saved.priceAssumes) || "", clampValidityDays(saved.validityDays),
+    lineKey(saved.items), optionKey(saved.options), (saved.photos || []).length,
+  ];
+  return JSON.stringify(mine) === JSON.stringify(theirs);
 }
 
 /**

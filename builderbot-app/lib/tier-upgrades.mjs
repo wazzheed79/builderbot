@@ -7,6 +7,8 @@
 // the 15% / 30% extra, so nothing stops working.
 
 import { roundMoney } from "./quote-rules.mjs";
+import { wholePackQuantity } from "./pack-quantity.mjs";
+import { honestSwap, sameUpgradeKind } from "./upgrade-category.mjs";
 import { cleanBullet, ordinaryChangePoint, pricedItemText, tierChangesFitJob } from "./tier-differences.mjs";
 
 export const MAX_UPGRADES = 4;
@@ -21,7 +23,9 @@ export const TIER_UPGRADES_PROMPT =
   "The priced line is only the EXTRA cost over the tier below, not the full price of the item. " +
   "For a swap, the text must name both: 'Composite boards instead of treated timber boards'. " +
   "For a swap, price the difference: a brushed chrome switch plate instead of white plastic is about £8 more, not the plate's full price. " +
-  "If a Premium upgrade replaces a Better upgrade, price only the extra over Better's choice. " +
+  "Name what is replaced in the same words as the priced Standard line. Never write 'instead of standard X' or 'instead of basic X'. " +
+  "Premium must upgrade different things from Better: when Better already upgrades the wall paint, Premium must not offer another wall paint. " +
+  "Anything sold in a tub, tin, pack, box, bag, or roll must have a whole-number quantity. " +
   "Every upgrade must improve something already in this job's lines or notes, or add a closely related item for the same work. " +
   "A one-switch job is about the switch, its plate, the back box, and testing; it is not downlights, sockets, or a rewire. " +
   "A kitchen fit is about units, doors, worktops, handles, sink, taps, and the fitting; painting is only part of it when painting is in the notes. " +
@@ -96,16 +100,16 @@ function upgradeType(value) {
 /**
  * One upgrade, or null when it is not usable.
  * @param {unknown} raw
- * @param {{ cap: number, covered: string, earlier: string[] }} limits
+ * @param {{ cap: number, covered: string, job?: string, earlier: string[], standardLines?: string[], taken?: Upgrade[] }} limits
  */
 function cleanUpgrade(raw, limits) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const row = /** @type {Record<string, unknown>} */ (raw);
-  const text = cleanBullet(row.text);
+  const text = honestSwap(cleanBullet(row.text), limits.standardLines || []);
   if (!text || ordinaryChangePoint(text)) return null;
   const lower = text.toLowerCase();
   if (limits.earlier.some((other) => other.toLowerCase() === lower)) return null;
-  const quantity = roundMoney(Number(row.quantity));
+  const quantity = wholePackQuantity(roundMoney(Number(row.quantity)), row.unit, row.type);
   const rate = roundMoney(Number(row.rate));
   if (!(quantity > 0) || quantity > 1000) return null;
   if (!(rate > 0)) return null;
@@ -115,6 +119,8 @@ function cleanUpgrade(raw, limits) {
   if (limits.job && !upgradeFitsJob(`${text} ${description}`, limits.job)) return null;
   // An upgrade that is word for word a Standard line is not an upgrade.
   if (limits.covered.includes(`\n${description.toLowerCase()}\n`)) return null;
+  // Better already changed this, so Premium cannot charge for it a second time.
+  if ((limits.taken || []).some((other) => sameUpgradeKind({ text, description }, other))) return null;
   return {
     text,
     type: upgradeType(row.type),
@@ -166,12 +172,15 @@ export function sanitizeTierUpgrades(raw, context = {}) {
   const covered = `\n${items.map((item) => String(item?.description || "").trim().toLowerCase()).join("\n")}\n`;
   const job = [context.title, context.notes, ...items.map((item) => item?.description)].filter(Boolean).join(" \n ");
   const standard = standardList(record.standard);
-  const better = cleanUpgradeList(record.better, { cap, covered, job, earlier: standard });
+  const standardLines = [...items.map((item) => String(item?.description || "")), ...standard];
+  const better = cleanUpgradeList(record.better, { cap, covered, job, earlier: standard, standardLines });
   if (!better) return null;
   const premium = cleanUpgradeList(record.premium, {
     cap,
     covered,
     job,
+    standardLines,
+    taken: better,
     earlier: [...standard, ...better.map((u) => u.text)],
   });
   if (!premium) return null;

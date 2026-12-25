@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 import { getSavedPricingMemory, loadDemoSampleData } from "@/lib/storage";
 import { brand } from "@/lib/brand.mjs";
+import { formatUkDate } from "@/lib/invoice-rules.mjs";
+import { invoicesDueTotal, isDemoRecord, withoutDemo } from "@/lib/quote-stats.mjs";
 import { QuoteFollowUp } from "@/components/quotes/QuoteFollowUp";
 import DeleteDraftQuote from "@/components/quotes/DeleteDraftQuote";
 import ExpiringSoon from "@/components/dashboard/ExpiringSoon";
@@ -39,13 +41,17 @@ export default function DashboardPage() {
   const ready = useClientReady();
   const profile = useBusinessProfile();
   const metrics = useDashboardMetrics();
-  const customerCount = useCustomerList().length;
-  const activeJobsCount = useJobList().filter(
-    (job) => job.status === "Scheduled" || job.status === "In Progress"
+  const allCustomers = useCustomerList();
+  const allJobs = useJobList();
+  const allInvoices = useInvoiceList();
+  const customerCount = withoutDemo(allCustomers, metrics.examplesOnly).length;
+  const demoCustomers = new Set(allCustomers.filter((customer) => isDemoRecord(customer)).map((customer) => customer.id));
+  const activeJobsCount = allJobs.filter(
+    (job) =>
+      (job.status === "Scheduled" || job.status === "In Progress") &&
+      (metrics.examplesOnly || !demoCustomers.has(job.customerId))
   ).length;
-  const outstandingBalance = useInvoiceList()
-    .filter((invoice) => invoice.status !== "Paid")
-    .reduce((sum, invoice) => sum + invoice.balanceDue, 0);
+  const outstandingBalance = invoicesDueTotal(withoutDemo(allInvoices, metrics.examplesOnly));
   const activities = useActivityFeed();
 
   if (!ready) {
@@ -71,7 +77,7 @@ export default function DashboardPage() {
     {
       title: "Quotes won",
       value: `£${metrics.totalAcceptedValue.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      change: `${metrics.winRate}% win rate`,
+      change: metrics.decidedQuotesCount > 0 ? `${metrics.winRate}% win rate` : "No answers yet",
       icon: CheckCircle,
       color: "text-emerald-600 bg-emerald-50 border-emerald-200",
     },
@@ -85,7 +91,7 @@ export default function DashboardPage() {
     {
       title: "Invoices due",
       value: `£${outstandingBalance.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      change: "Waiting to be paid",
+      change: "Sent, waiting to be paid",
       icon: Clock,
       color: "text-purple-600 bg-purple-50 border-purple-200",
       href: "/invoices",
@@ -233,7 +239,7 @@ export default function DashboardPage() {
                     <p className="font-mono text-xs font-bold text-slate-900">{q.id}</p>
                     <p className="font-semibold text-slate-900 truncate">{q.clientName}</p>
                     <p className="text-sm text-slate-600 break-words">{q.title}</p>
-                    <p className="text-xs text-slate-400">{q.createdAt}</p>
+                    <p className="text-xs text-slate-400">{formatUkDate(q.createdAt) || q.createdAt}</p>
                     <QuoteFollowUp quote={q} companyName={profile.companyName} />
                   </div>
                   <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
