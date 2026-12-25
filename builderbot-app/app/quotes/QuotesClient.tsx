@@ -20,7 +20,7 @@ import {
   Save,
   MessageCircle,
   Camera,
-  Receipt,
+  ReceiptPoundSterling,
   ListPlus,
   Trash2,
   MessageSquare,
@@ -95,6 +95,7 @@ import {
   autosaveRowToRetire,
   ensureCloudIdentity,
   readWorkingDraft,
+  draftIsSaved,
   recoveryWhenLabel,
   shouldOfferRecovery,
   snapshotHasWork,
@@ -263,6 +264,7 @@ export default function QuotesClient() {
   const [homeNotesApplied, setHomeNotesApplied] = useState(false);
   const [fromHome, setFromHome] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimer = useRef<number | null>(null);
   const [historyVersion, setHistoryVersion] = useState<number | null>(null);
 
   // Line items
@@ -354,7 +356,11 @@ export default function QuotesClient() {
 
   if (ready && !homeNotesApplied) {
     const stored = readWorkingDraft(window.localStorage);
-    const offer = shouldOfferRecovery(stored, searchParams.get("quote")) ? stored : null;
+    const alreadySaved = Boolean(
+      stored?.activeQuoteId && draftIsSaved(stored, getQuoteById(String(stored.activeQuoteId)))
+    );
+    if (alreadySaved) clearWorkingDraft(window.localStorage);
+    const offer = !alreadySaved && shouldOfferRecovery(stored, searchParams.get("quote")) ? stored : null;
     setRecoveryOffer(offer);
     setDraftReady(true);
     setHomeNotesApplied(true);
@@ -424,6 +430,12 @@ export default function QuotesClient() {
       return;
     }
     if (!snapshotHasWork(snapshot) || draftFingerprint(snapshot) === baselineRef.current) return;
+    if (activeQuoteId && draftIsSaved(snapshot, getQuoteById(activeQuoteId))) {
+      // Just saved, or put back to how it was. A second copy would be offered back later.
+      baselineRef.current = draftFingerprint(snapshot);
+      clearWorkingDraft(window.localStorage);
+      return;
+    }
 
     const timer = window.setTimeout(() => {
       const saved = writeWorkingDraft(window.localStorage, draftRef.current, new Date().toISOString());
@@ -501,6 +513,7 @@ export default function QuotesClient() {
       if (recoveryOffer) return;
       const snapshot = draftRef.current;
       if (!snapshotHasWork(snapshot) || draftFingerprint(snapshot) === baselineRef.current) return;
+      if (snapshot.activeQuoteId && draftIsSaved(snapshot, getQuoteById(snapshot.activeQuoteId))) return;
       writeWorkingDraft(window.localStorage, snapshot, new Date().toISOString());
     };
     const retryCloud = () => {
@@ -668,7 +681,8 @@ export default function QuotesClient() {
 
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToastMessage(null), msg.length > 80 ? 7000 : 4000);
   };
 
   // Initialize Speech Recognition cleanly without setState in effect
@@ -1123,7 +1137,7 @@ export default function QuotesClient() {
         });
         const data = await res.json().catch(() => null);
         if (startedEdit !== editVersion.current) {
-          triggerToast("The quote changed while Better and Premium were being written. Tap Good, Better, Best again.");
+          triggerToast("The quote changed while Better and Premium were being written. Tap Standard, Better, Premium again.");
           return;
         }
         if (res.ok && data?.aiPowered && data.tierUpgrades) tierUpgrades = data.tierUpgrades;
@@ -1613,8 +1627,12 @@ export default function QuotesClient() {
     <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-6 pb-44 sm:px-6 sm:py-10 lg:px-8 lg:pb-12">
       {/* Toast Alert */}
       {toastMessage && (
-        <div className="fixed top-20 right-4 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-sm font-semibold border border-slate-700 animate-in slide-in-from-top-2">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+        // Foot of the screen: above the phone's save bar, and on the left of a wide screen, clear of the Quote Summary.
+        <div
+          role="status"
+          className="pointer-events-none fixed inset-x-3 bottom-[calc(10.5rem+env(safe-area-inset-bottom,0px))] z-50 flex items-start gap-2.5 rounded-xl border border-slate-700 bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-xl animate-in slide-in-from-bottom-2 lg:inset-x-auto lg:bottom-6 lg:left-6 lg:max-w-md"
+        >
+          <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -2103,8 +2121,8 @@ export default function QuotesClient() {
           {/* Job Site & Inspection Photos Uploader */}
           <SitePhotosUploader photos={photos} onChange={setPhotos} />
           <p className="text-xs text-stone-600">
-            Photos stay on this phone until you sign in.
-            {photos.length > 0 ? ` ${photos.length} photo${photos.length > 1 ? "s" : ""} saved here.` : ""}
+            {user ? "Photos are saved with the quote." : "Photos stay on this phone until you sign in."}
+            {photos.length > 0 ? ` ${photos.length} photo${photos.length > 1 ? "s" : ""} added.` : ""}
           </p>
 
           {/* Mode Switcher Tabs */}
@@ -2248,7 +2266,7 @@ export default function QuotesClient() {
                     }`}
                   >
                     {writingTiers && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    {writingTiers ? "Writing Better and Premium…" : "Good, Better, Best"}
+                    {writingTiers ? "Writing Better and Premium…" : "Standard, Better, Premium"}
                   </button>
                 </div>
                 {writingTiers && (
@@ -2534,7 +2552,7 @@ export default function QuotesClient() {
                     onClick={handleCreateInvoice}
                     className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-clay-700 px-4 py-3 font-bold text-white"
                   >
-                    <Receipt className="h-4 w-4" />
+                    <ReceiptPoundSterling className="h-4 w-4" />
                     <span>{quoteInvoice ? `Open invoice ${quoteInvoice.number}` : "Create invoice"}</span>
                   </button>
                 )}

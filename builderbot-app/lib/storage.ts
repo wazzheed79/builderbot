@@ -22,6 +22,8 @@ import { todayInLondon } from "./london-date.mjs";
 import { cloudListsToStore } from "./cloud-hydrate.mjs";
 import { clearWorkingDraft } from "./quote-autosave.mjs";
 import { GUEST_DEMO_STORAGE_KEY } from "./guest-demo.mjs";
+import { needsPaymentDetails, withPaymentDetails } from "./invoice-rules.mjs";
+import { isDemoRecord, quoteCustomerId, winFigures, withoutDemo } from "./quote-stats.mjs";
 import { paymentFieldsForSave } from "./payment-schedule.mjs";
 import {
   CANCELLATION_TERMS,
@@ -1180,6 +1182,18 @@ export function deleteInvoice(id: string): void {
   deleteCloudInvoice(id).catch(() => {});
 }
 
+/**
+ * Invoices not yet paid that were made before the bank details were in
+ * Settings take them now, so the customer's link stops saying "to follow".
+ * An invoice that already has an account number is never changed.
+ */
+export function fillInvoicePaymentDetails(): number {
+  const profile = getBusinessProfile();
+  const waiting = getInvoices().filter((invoice) => needsPaymentDetails(invoice, profile));
+  for (const invoice of waiting) saveInvoice(withPaymentDetails(invoice, profile) as Invoice);
+  return waiting.length;
+}
+
 // 1-Tap Convert Quote to Invoice. One invoice per quote. Payment is marked by hand.
 export function convertQuoteToInvoice(quote: Quote, depositOnly: boolean = false): Invoice {
   const currentInvoices = getInvoices();
@@ -1297,9 +1311,18 @@ export function clearLocalData(): void {
   window.dispatchEvent(new Event("builderbot_storage_updated"));
 }
 
+/** "Show me an example" was tapped and nothing real has been added yet. */
+function onlyExamples(quotes: Quote[]): boolean {
+  return quotes.length > 0 && quotes.every((quote) => isDemoRecord(quote));
+}
+
 // Computed Dashboard Metrics
 export function getDashboardMetrics() {
-  const quotes = getQuotes();
+  const everyQuote = getQuotes();
+  const examplesOnly = onlyExamples(everyQuote);
+  const quotes = withoutDemo(everyQuote, examplesOnly);
+  const validity = getBusinessProfile().quoteValidityDays;
+  const win = winFigures(quotes, new Date(), validity);
 
   const sentQuotes = quotes.filter((q) => q.status === "Sent");
   const viewedQuotes = quotes.filter((q) => q.status === "Viewed");
@@ -1307,14 +1330,11 @@ export function getDashboardMetrics() {
   const rejectedQuotes = quotes.filter((q) => q.status === "Rejected");
   const draftQuotes = quotes.filter((q) => q.status === "Draft");
 
-  const totalAcceptedValue = roundMoney(acceptedQuotes.reduce((acc, q) => acc + q.total, 0));
   const totalPendingValue = roundMoney(
     quotes.filter((q) => q.status === "Sent" || q.status === "Viewed").reduce((acc, q) => acc + q.total, 0)
   );
   const totalDraftValue = roundMoney(draftQuotes.reduce((acc, q) => acc + q.total, 0));
 
-  const decidedQuotesCount = acceptedQuotes.length + rejectedQuotes.length;
-  const winRate = decidedQuotesCount > 0 ? Math.round((acceptedQuotes.length / decidedQuotesCount) * 100) : 0;
 
   return {
     totalQuotesCount: quotes.length,
@@ -1324,11 +1344,13 @@ export function getDashboardMetrics() {
     acceptedQuotesCount: acceptedQuotes.length,
     rejectedQuotesCount: rejectedQuotes.length,
     draftQuotesCount: draftQuotes.length,
-    totalAcceptedValue,
+    totalAcceptedValue: win.wonTotal,
     totalPendingValue,
     totalDraftValue,
-    winRate,
-    recentQuotes: quotes.slice(0, 8),
+    winRate: win.winRate,
+    decidedQuotesCount: win.decided,
+    examplesOnly,
+    recentQuotes: everyQuote.slice(0, 8),
   };
 }
 
@@ -1343,31 +1365,26 @@ export interface ActivityItem {
 }
 
 export function getCustomerQuotes(customerIdOrName: string): Quote[] {
-  const quotes = getQuotes();
-  const lower = customerIdOrName.toLowerCase();
-  return quotes.filter(
-    (q) =>
-      q.customerId === customerIdOrName ||
-      q.clientName.toLowerCase() === lower
-  );
+  const customers = getCustomers();
+  const wanted = customers.some((c) => c.id === customerIdOrName)
+    ? customerIdOrName
+    : quoteCustomerId({ clientName: customerIdOrName }, customers);
+  return getQuotes().filter((q) => wanted !== "" && quoteCustomerId(q, customers) === wanted);
 }
 
 export function getCustomerMetrics(customerIdOrName: string) {
   const quotes = getCustomerQuotes(customerIdOrName);
-  const accepted = quotes.filter((q) => q.status === "Accepted");
+  const win = winFigures(quotes, new Date(), getBusinessProfile().quoteValidityDays);
   const pending = quotes.filter((q) => q.status === "Sent" || q.status === "Viewed");
   const totalBilled = roundMoney(quotes.reduce((acc, q) => acc + q.total, 0));
-  const totalWon = roundMoney(accepted.reduce((acc, q) => acc + q.total, 0));
   const totalPending = roundMoney(pending.reduce((acc, q) => acc + q.total, 0));
-  const decided = quotes.filter((q) => q.status === "Accepted" || q.status === "Rejected").length;
-  const winRate = decided > 0 ? Math.round((accepted.length / decided) * 100) : 0;
 
   return {
     totalQuotes: quotes.length,
     totalBilled,
-    totalWon,
+    totalWon: win.wonTotal,
     totalPending,
-    winRate,
+    winRate: win.winRate,
     quotes,
   };
 }

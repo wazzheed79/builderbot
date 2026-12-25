@@ -11,7 +11,7 @@ import { geminiFailureCode, generateGeminiText, parseGeminiJson, shouldUseRoughE
 import { MAX_AI_BODY_CHARS, REQUEST_TOO_LARGE, checkBodySize } from "@/lib/image-payload.mjs";
 
 // Better and Premium for the lines already on the quote, each upgrade priced.
-// Called when the trade taps Good, Better, Best in the quote builder.
+// Called when the trade taps Standard, Better, Premium in the quote builder.
 // Any failure answers { aiPowered: false } so the builder keeps the older lists.
 
 export const maxDuration = 90;

@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { dropDeadSession } from "./session-tidy.mjs";
 import { Quote, Customer, BusinessProfile, Job, Invoice, SavedQuoteTemplate } from "./storage";
 import { isInvoiceNumberClash, nextInvoiceNumber, normalizeStoredInvoice } from "./invoice-rules.mjs";
 import { normalizeStoredTemplate } from "./quote-template-rules.mjs";
@@ -61,6 +62,8 @@ function cloudFailed(error: unknown): CloudSyncResult {
 export function getSupabase(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;
   if (!clientInstance && supabaseUrl && supabaseAnonKey) {
+    // Only the unusable sign-in goes. Quotes kept on this phone are left alone.
+    if (typeof window !== "undefined") dropDeadSession(window.localStorage, supabaseUrl);
     clientInstance = createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
         // Old Magic Link emails still return as a hash the callback page can

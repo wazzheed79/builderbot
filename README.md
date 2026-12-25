@@ -162,6 +162,10 @@ A longer click-by-click list for a first deploy is in [BETA_SETUP.md](BETA_SETUP
 
 Dates are the dates on the commits. The same history, in [Keep a Changelog](https://keepachangelog.com/) form, is in [CHANGELOG.md](CHANGELOG.md).
 
+### 25 December 2026
+
+- Dashboard and customer figures leave out demos, count expired quotes, and ignore draft invoices. Premium no longer charges twice for the same kind of upgrade. Saved bank details reach unpaid invoices, overdue invoices show reminders, and the false “Recover it?” message is gone.
+
 ### 24 December 2026
 
 - AI quotes always use British spelling (aluminium, colour, grey).

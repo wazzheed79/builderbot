@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Copy, MessageSquare, Printer, RotateCcw, Send, Star, Trash2 } from "lucide-react";
@@ -8,10 +8,11 @@ import InvoiceDocument from "@/components/invoices/InvoiceDocument";
 import { useTodayIso } from "@/components/invoices/useTodayIso";
 import LineItemEditor from "@/components/quotes/LineItemEditor";
 import { callOutLine } from "@/lib/call-out.mjs";
-import { displayInvoiceStatus, invoiceTotals, markInvoiceUnpaid, paymentDetails } from "@/lib/invoice-rules.mjs";
+import { displayInvoiceStatus, invoiceTotals, markInvoiceUnpaid, needsPaymentDetails, paymentDetails, withPaymentDetails } from "@/lib/invoice-rules.mjs";
 import { getWhatsAppInvoiceShareUrl } from "@/lib/share";
 import {
   deleteInvoice,
+  fillInvoicePaymentDetails,
   getBusinessProfile,
   getPricingMemory,
   saveInvoice,
@@ -19,7 +20,7 @@ import {
   type Invoice,
   type LineItem,
 } from "@/lib/storage";
-import { useClientReady, useInvoiceList, useJobList, useSiteOrigin } from "@/lib/live-store";
+import { useBusinessProfile, useClientReady, useInvoiceList, useJobList, useSiteOrigin } from "@/lib/live-store";
 import RebookPicker from "@/components/jobs/RebookPicker";
 import PaymentReminder from "@/components/invoices/PaymentReminder";
 import { daysOverdue, owed } from "@/lib/payment-reminder.mjs";
@@ -36,8 +37,16 @@ export default function InvoiceEditorClient({ invoiceId }: { invoiceId: string }
   const stored = invoices.find((invoice) => invoice.id === invoiceId);
   const [edits, setEdits] = useState<Invoice | null>(null);
   const [notice, setNotice] = useState("");
-  const draft = edits && edits.id === stored?.id ? edits : stored ?? null;
+  const profile = useBusinessProfile();
+  const current = edits && edits.id === stored?.id ? edits : stored ?? null;
+  // An unpaid invoice made before the bank details were in Settings shows them now.
+  const draft = current && needsPaymentDetails(current, profile) ? withPaymentDetails(current, profile) : current;
   const setDraft = (next: Invoice) => setEdits(next);
+
+  // Save them too, so the customer's link says the same as this page.
+  useEffect(() => {
+    if (ready) fillInvoicePaymentDetails();
+  }, [ready, invoices, profile]);
 
   if (!ready) {
     return <div className="mx-auto max-w-3xl px-4 py-12 text-sm text-stone-600">Loading invoice…</div>;

@@ -631,3 +631,29 @@ export function pricingMemoryPatch(result, nowIso = new Date().toISOString()) {
     updatedAt: nowIso,
   };
 }
+
+/**
+ * The calculator's figures shown at the rate already saved, before anything on
+ * the page has been changed. Null when no rate was ever chosen: a rate only
+ * worked out from old quotes is not one the person set.
+ * @param {ReturnType<typeof calculateDayRate>} result
+ * @param {{ laborDayRate?: number, laborHourlyRate?: number, preferredMarkupPercent?: number, callOutFee?: number, ratesSetByHand?: boolean } | null} saved
+ */
+export function resultAtSavedRate(result, saved) {
+  const dayRate = num(saved?.laborDayRate, 0);
+  if (!saved?.ratesSetByHand || !(dayRate > 0)) return null;
+  const hourlyRate = num(saved.laborHourlyRate, 0) > 0 ? num(saved.laborHourlyRate, 0) : Math.ceil(dayRate / result.inputs.hoursPerDay);
+  const turnover = roundPence(dayRate * result.days.billable);
+  return {
+    ...result,
+    dayRate,
+    hourlyRate,
+    halfDayRate: Math.ceil(dayRate / 2),
+    weekendDayRate: Math.ceil(dayRate * (1 + result.inputs.weekendUplift / 100)),
+    emergencyHourlyRate: Math.ceil(hourlyRate * (1 + result.inputs.emergencyUplift / 100)),
+    callOut: num(saved.callOutFee, 0),
+    markupPercent: num(saved.preferredMarkupPercent, result.markupPercent),
+    turnover,
+    vat: vatCheck(turnover),
+  };
+}

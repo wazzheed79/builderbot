@@ -7,7 +7,7 @@ import {
   Wrench,
   LayoutDashboard,
   FileText,
-  Receipt,
+  ReceiptPoundSterling,
   Users,
   PlusCircle,
   Settings,
@@ -29,7 +29,7 @@ export default function AppNav() {
   const navItems = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { name: "Quotes", href: "/quotes", icon: FileText },
-    { name: "Invoices", href: "/invoices", icon: Receipt },
+    { name: "Invoices", href: "/invoices", icon: ReceiptPoundSterling },
     { name: "Customers", href: "/customers", icon: Users },
     { name: "Day rate", href: "/day-rate-calculator", icon: Calculator },
     { name: "Settings", href: "/settings", icon: Settings },

@@ -23,6 +23,7 @@ import {
   deleteCustomer,
 } from "@/lib/storage";
 import { useClientReady, useCustomerList, useQuoteList } from "@/lib/live-store";
+import { countLabel, quoteCustomerId, winFigures } from "@/lib/quote-stats.mjs";
 import EmailTypoHint from "@/components/EmailTypoHint";
 
 export default function CustomersPage() {
@@ -149,21 +150,15 @@ export default function CustomersPage() {
           />
         </div>
         <div className="text-xs text-slate-500 font-semibold self-end sm:self-center">
-          Showing {filtered.length} of {customers.length} client records
+          Showing {filtered.length} of {countLabel(customers.length, "client record")}
         </div>
       </div>
 
       {/* Customers Cards Grid */}
       <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filtered.map((customer) => {
-          const clientQuotes = quotes.filter(
-            (q) =>
-              q.customerId === customer.id ||
-              q.clientName.toLowerCase() === customer.name.toLowerCase()
-          );
-          const totalRevenue = clientQuotes
-            .filter((q) => q.status === "Accepted")
-            .reduce((acc, q) => acc + q.total, 0);
+          const clientQuotes = quotes.filter((q) => quoteCustomerId(q, customers) === customer.id);
+          const totalRevenue = winFigures(clientQuotes).wonTotal;
 
           return (
             <div
@@ -237,10 +232,10 @@ export default function CustomersPage() {
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                 <div>
                   <span className="text-slate-400 uppercase text-[10px] font-bold block">
-                    Won Value ({clientQuotes.length} quotes)
+                    Won Value ({countLabel(clientQuotes.length, "quote")})
                   </span>
                   <span className="font-extrabold text-slate-900 text-sm">
-                    £{totalRevenue.toFixed(2)}
+                    £{totalRevenue.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">

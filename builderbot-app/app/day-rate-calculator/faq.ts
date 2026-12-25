@@ -18,7 +18,7 @@ export const DAY_RATE_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What does Use this rate do?",
-    a: "It saves your day rate, hourly rate, materials markup and call-out charge in this browser, in the same place Chuffed Quotes keeps your usual prices. New quotes, including the free try-out, then use them. Nothing is sent to anyone.",
+    a: "It saves your day rate, hourly rate, materials markup and call-out charge in this browser, and in your account when you are signed in, in the same place Chuffed Quotes keeps your usual prices. New quotes, including the free try-out, then use them. Nothing is sent to anyone.",
   },
   {
     q: "Is this tax advice?",

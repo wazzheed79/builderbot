@@ -25,6 +25,7 @@ import {
   DEFAULT_BUSINESS_PROFILE,
   getBusinessProfile,
   saveBusinessProfile,
+  fillInvoicePaymentDetails,
   PricingMemory,
   getPricingMemory,
   roundMoney,
@@ -107,14 +108,28 @@ export default function SettingsPage() {
     setSaving(true);
     void saveBusinessProfile(nextProfile)
       .then((result) => {
-        finishSave(result, "Business profile & branding saved successfully!");
+        finishSave(result, "Business profile & branding saved successfully!", () => {
+          const filled = fillInvoicePaymentDetails();
+          if (filled > 0) {
+            window.setTimeout(
+              () => triggerToast(`Payment details added to ${filled} unpaid invoice${filled === 1 ? "" : "s"}.`),
+              3000
+            );
+          }
+        });
       })
       .finally(() => setSaving(false));
   };
 
   const handleReset = () => {
     if (saving || authLoading) return;
-    if (!confirm("Clear your business name and contact details?")) return;
+    if (
+      !confirm(
+        "Clear your business details?\n\nThis removes your business name, contact details, logo, VAT and bank details, accreditations, and terms. Your quotes, invoices, customers, and rates stay."
+      )
+    ) {
+      return;
+    }
     setSaving(true);
     void saveBusinessProfile(DEFAULT_BUSINESS_PROFILE)
       .then((result) => {
@@ -215,10 +230,10 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-11 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset</span>
+            <span>Clear business details</span>
           </button>
         </div>
       </div>

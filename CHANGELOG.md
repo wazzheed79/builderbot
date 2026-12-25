@@ -29,6 +29,16 @@ The short version of this list is the Progress section of [README.md](README.md)
 
 ### Fixed
 
+- “Recover it?” only shows when something was typed. Starting a quote from a customer's page and leaving, or adding a line and not touching it, no longer brings it up.
+- Dashboard: “Demo Customer” and the built-in examples are left out of the totals unless there is nothing else. The win rate counts declined, expired, and unanswered quotes past their valid-until date. Invoices due counts sent invoices only, not drafts. Dates read 25 Dec 2026.
+- Customers: each quote counts towards one customer. A quote with no working link to a customer is matched by email, mobile, or name, and the won value is the price the customer accepted. “1 quote” is no longer “1 quotes”.
+- Premium no longer charges for a second upgrade of something Better already upgraded, such as two wall paints. Part tubs, tins, packs, and rolls in an AI quote are rounded up to whole ones. “Instead of standard …” is only said when a Standard line really is that.
+- Bank details saved in Settings are added to unpaid invoices that have none. An invoice that already has an account number, or is paid, is not changed. Line breaks in invoice notes are kept.
+- The Invoices page shows a pound sign, a line saying how much is overdue, how many days late each invoice is, and the reminder buttons.
+- Signed in, the quote builder no longer says photos stay on this phone, and the day rate calculator opens on the saved rate, with no sign-up link.
+- The message after writing Better and Premium shows at the foot of the screen, clear of the Quote Summary.
+- A stored sign-in with no refresh token is cleared on load instead of causing an error on every page. An expired sign-in that can still be renewed is left alone.
+- Wording: the price toggle says “Standard, Better, Premium”, the try-it page only says “Using your rates” for a rate the person chose and has a footer with a home link, and the Settings Reset button says “Clear business details” and lists what goes. No database migration for any of these.
 - American spellings in an AI quote, such as “aluminum”, “color”, and “gray”, are changed to British ones before anyone sees them. This covers the title, scope, lines, and Better and Premium points. Quotes already saved are not changed. No database migration.
 - Labour says the same hours it bills. “2 days for 2 of us” reads “2 people × 2 days × 8 hours = 32 hours” on the labour line and above the breakdown, instead of “2 days counted as 16 hours” (Indie Hackers feedback from @adhikyrsh, 24 Dec). The sum is only stated when it matches the hours on the quote. If it does not match, the quote builder warns the trade and the customer sees no sum. The customer no longer sees “Check the hours and the rate”, which was meant for the trade. No database migration.
 - The rough estimate bills everyone named in the notes. It billed 16 hours for two people over two days, so labour came out at half. When a rough estimate has two labour lines, they now share the hours in the notes instead of each billing all of them.
